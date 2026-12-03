@@ -34,7 +34,9 @@ Public signup always creates a customer. A superuser assigns staff and floor-man
 
 ## Features and limits
 
-The implementation includes customer authentication, reservation creation/cancellation, staff reservation management and search, floor-manager seat assignment, pass and loyalty ledgers, staff profiles and attendance, inventory CRUD, and reports for sales, inventory, customers, employees, and recorded transactions. Reported sales come from reservations staff marked paid; there is no payment gateway. Pass prices and promotion artwork on the landing page are prototype examples, not verified current business rates. Opening-time details conflict in the supplied business extraction, and Sunday hours are unlisted; confirm both with Kopizina before operational use.
+The customer booking flow uses the supplied rate catalog, date and time availability, a selectable floor plan, a five-minute seat hold, a review modal, and a saved ticket with a calendar download. Customer seat requests remain pending until a floor manager confirms them. Regular rates, student and Barkada bundles, all-day access, unlimited passes, and Literati membership are listed on the landing page. Active Literati membership discounts eligible reservations by 10%; staff record the membership expiry. Student ID eligibility is checked by staff. Multi-day passes and membership purchases are handled by the Kopizina team rather than single-day seat reservations. Flexible All-Day access does not guarantee a seat.
+
+The project also includes staff reservation management and search, floor-manager seat assignment, pass and loyalty ledgers, staff profiles and attendance, inventory CRUD, and reports for sales, inventory, customers, employees, and recorded transactions. Reported sales come from reservations staff marked paid; there is no payment gateway. The user supplied hours of 8:00 AM–9:00 PM Monday–Saturday; Sunday is closed.
 
 ## Development checks
 

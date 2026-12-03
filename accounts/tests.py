@@ -71,6 +71,25 @@ class RegistrationAndAccessTests(TestCase):
         )
         self.assertRedirects(response, reverse("profile"))
 
+    def test_successful_login_displays_welcome_toast(self):
+        User.objects.create_user(email="member@example.com", password="FocusSeat!2026#")
+        response = self.client.post(
+            reverse("accounts:login"),
+            {"username": "member@example.com", "password": "FocusSeat!2026#"},
+            follow=True,
+        )
+        self.assertContains(response, "Welcome back.")
+        self.assertContains(response, 'class="toast toast--success"')
+        self.assertContains(response, 'data-toast-timeout="7000"')
+
+    def test_logout_displays_confirmation_toast(self):
+        customer = User.objects.create_user(email="member@example.com", password="FocusSeat!2026#")
+        self.client.force_login(customer)
+        response = self.client.post(reverse("accounts:logout"), follow=True)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertContains(response, "You have signed out.")
+        self.assertContains(response, 'class="toast toast--success"')
+
     def test_customer_can_edit_own_profile(self):
         customer = User.objects.create_user(email="member@example.com", password="FocusSeat!2026#")
         self.client.force_login(customer)

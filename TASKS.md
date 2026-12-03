@@ -35,9 +35,14 @@ Update this checklist as work lands. `[x]` means implemented and checked, `[~]` 
 - [x] Verify route rendering, form workflows, ownership, and role access through Django tests; visually review acceptance-critical customer, staff, floor, report, inventory, and admin pages at desktop/mobile widths.
 - [x] Add and run Django security/ownership tests; run `manage.py check` and migration checks.
 
-## Reservation ticketing phases
+## Reservation rates, availability, and ticketing
 
-- [x] **Phase 1 · Frontend implementation:** Apply the prototype's numbered booking steps and draft ticket preview to customer and staff/superuser reservation forms; keep customer seat choice as a preference and use only existing form fields.
-- [~] **Phase 1 · Visual review:** Inspect the live booking pages and ticket updates at mobile, tablet, and desktop widths when a browser is available.
-- [ ] **Phase 2 · Workflow:** After frontend review, wire submission, ticket reference/status, and staff handling to the existing server-validated reservation lifecycle.
-- [ ] **Phase 3 · Database extensions:** Only add approved ticket, time, add-on, or voucher fields after requirements are confirmed and the specification is updated.
+- [x] Add the supplied regular, special, all-day, unlimited, and Literati rates to one server-side catalog; preserve historical prices and legacy reservations.
+- [x] Add start/end time persistence, rate-specific duration/party rules, and active Literati membership pricing.
+- [x] Build a visual date calendar and time-slot availability that reflects saved reservations and open seat capacity.
+- [x] Let customers choose a physical seat on the floor plan; add server-side expiring holds and a visible countdown.
+- [x] Add early inline validation, safe draft autosave, progress feedback, and a live sticky ticket summary.
+- [x] Add the pre-submit summary modal and post-save confirmation ticket with reference, calendar action, and modify/cancel links.
+- [x] Keep staff/superuser reservation tools aligned with the rate catalog and protect manual status, payment, and seat overrides.
+- [x] Test rate calculations, availability, expired/conflicting holds, booking confirmation, ownership, and edit/cancel permissions.
+- [ ] Review the booking flow at mobile, tablet, and desktop widths when a browser is available.

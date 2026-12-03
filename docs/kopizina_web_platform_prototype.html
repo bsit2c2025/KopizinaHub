@@ -702,16 +702,6 @@
       box-shadow: 2px 2px 0px var(--shadow-hard);
     }
 
-    .demo-bar {
-      margin-top: 1.25rem;
-      padding-top: 1rem;
-      border-top: 2px dashed var(--border-subtle);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      align-items: center;
-    }
-
     /* ==========================================================================
        8. RESERVATION PAGE & INTERACTIVE FLOOR PLAN
        ========================================================================== */
@@ -1470,18 +1460,6 @@
             </button>
           </form>
 
-          <!-- One-Click Demo Quick-Fill Buttons -->
-          <div class="demo-bar">
-            <span style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); width: 100%;">
-              QUICK DEMO AUTO-FILL:
-            </span>
-            <button type="button" class="btn btn--surface btn--sm" onclick="fillDemoAuth('member')">
-              Fill Member Demo
-            </button>
-            <button type="button" class="btn btn--secondary btn--sm" onclick="fillDemoAuth('admin')">
-              Fill Admin Demo
-            </button>
-          </div>
         </div>
       </div>
     </div>
@@ -1975,22 +1953,6 @@
       document.getElementById('roleGroup').style.display = mode === 'register' ? 'flex' : 'none';
       document.getElementById('authSubmitBtn').textContent = mode === 'signin' ? 'Sign In to Kopizina' : 'Create Kopizina Account';
       clearAuthErrors();
-    }
-
-    function fillDemoAuth(role) {
-      if (role === 'admin') {
-        document.getElementById('authEmail').value = 'admin@kopizina.ph';
-        document.getElementById('authPassword').value = 'kopizina2026';
-        document.getElementById('authName').value = 'Marco (Floor Lead)';
-        document.getElementById('authRole').value = 'admin';
-      } else {
-        document.getElementById('authEmail').value = 'clarissa@student.ph';
-        document.getElementById('authPassword').value = 'coffee123';
-        document.getElementById('authName').value = 'Clarissa Mendoza';
-        document.getElementById('authRole').value = 'member';
-      }
-      clearAuthErrors();
-      showToast('Demo credentials populated!');
     }
 
     function clearAuthErrors() {

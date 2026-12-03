@@ -1,126 +1,104 @@
-<section class="booking-page" aria-labelledby="booking-page-title">
+<section class="booking-page" aria-labelledby="booking-page-title"
+  data-booking-app
+  data-availability-url="{% url 'reservations:availability' %}"
+  data-hold-url="{% url 'reservations:hold' %}"
+  data-release-url="{% url 'reservations:release_hold' %}"
+  data-draft-key="{{ user.pk }}"
+  data-exclude-id="{{ exclude_reservation_id }}"
+  data-literati-active="{{ literati_active|yesno:'true,false' }}">
   <header class="booking-page__heading">
-    <div>
-      <p class="eyebrow">{% if booking_role == 'staff' %}Staff reservation{% else %}Member reservation{% endif %}</p>
-      <h1 id="booking-page-title">{{ page_title }}</h1>
-      <p>{% if booking_role == 'staff' %}Create or update a reservation for a customer. Your role determines which assignment controls are available.{% else %}Choose a pass, visit date, and seating preference. A floor manager confirms the physical seat.{% endif %}</p>
-    </div>
-    <p class="booking-location">3rd Floor · Leonida Building<br>Lucena City</p>
+    <div><p class="eyebrow">Member reservation</p><h1 id="booking-page-title">{{ page_title }}</h1><p>Choose a rate, find a visit time, then request a seat. Staff will confirm the seat before your booking is final.</p></div>
+    <p class="booking-location">3rd Floor · Leonida Building<br>Lucena City · 8 AM–9 PM, Mon–Sat</p>
   </header>
 
-  <form class="booking-form" method="post" novalidate data-booking-form>
+  <form class="booking-form" id="reservation-form" method="post" novalidate data-booking-form>
     {% csrf_token %}
-    {% if form.non_field_errors %}<div class="message error booking-form__error">{{ form.non_field_errors }}</div>{% endif %}
+    {{ form.start_time }}{{ form.end_time }}{{ form.visit_date }}{{ form.hold_token }}
+    {% if form.non_field_errors %}<div class="message error booking-form__error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="booking-progress" aria-label="Reservation steps"><span class="is-current"><b>1</b> Rate</span><i></i><span><b>2</b> Date &amp; time</span><i></i><span><b>3</b> Seat</span><i></i><span><b>4</b> Confirm</span></div>
     <div class="booking-layout">
       <div class="booking-steps">
-        <section class="card booking-step" aria-labelledby="booking-pass-heading">
-          <div class="booking-step__heading"><span class="step-badge" aria-hidden="true">1</span><h2 id="booking-pass-heading">Select a pass</h2></div>
-          <fieldset class="booking-choice-grid pass-selector-grid" aria-describedby="pass-help{% if form.pass_type.errors %} pass-errors{% endif %}">
-            <legend class="sr-only">Choose a coworking pass</legend>
-            {% for value, label in form.pass_type.field.choices %}
-              {% if value %}
-                <label class="pass-option{% if form.pass_type.value == value or not form.pass_type.value and value == 'all_day' %} is-selected{% endif %}" data-choice-card data-pass-option data-option-title="{% if value == 'all_day' %}Flexible All-Day Pass{% elif value == 'half_day' %}Weekend Half-Day Pass{% else %}{{ label }}{% endif %}" data-price="{% if value == 'all_day' %}350.00{% elif value == 'half_day' %}220.00{% else %}0.00{% endif %}">
-                  <input class="choice-control" type="radio" name="{{ form.pass_type.html_name }}" id="id_{{ form.pass_type.html_name }}_{{ value }}" value="{{ value }}"{% if form.pass_type.value == value or not form.pass_type.value and value == 'all_day' %} checked{% endif %} required>
-                  <span class="pass-option__body">
-                    <strong class="pass-option__title" data-option-title>{% if value == 'all_day' %}Flexible All-Day Pass{% elif value == 'half_day' %}Weekend Half-Day Pass{% else %}{{ label }}{% endif %}</strong>
-                    <span class="pass-option__price tabular">₱{% if value == 'all_day' %}350{% elif value == 'half_day' %}220{% else %}—{% endif %}</span>
-                    <small class="pass-option__meta">Sample rate · payment due at café</small>
-                  </span>
-                </label>
-              {% endif %}
+        <section class="card booking-step" aria-labelledby="booking-rate-heading">
+          <div class="booking-step__heading"><span class="step-badge" aria-hidden="true">1</span><h2 id="booking-rate-heading">Choose your access rate</h2></div>
+          <div class="rate-groups">
+            {% for rate in booking_rates %}
+              <label class="pass-option{% if form.pass_type.value == rate.code %} is-selected{% endif %}" data-pass-option data-choice-card data-rate="{{ rate.code }}" data-option-title="{{ rate.name }}" data-price="{{ rate.amount }}" data-duration="{{ rate.duration_minutes|default:0 }}" data-seat-required="{{ rate.seat_required|yesno:'true,false' }}" data-seat-zone="{{ rate.seat_zone|default:'' }}" data-discount="{{ rate.literati_discount|yesno:'true,false' }}">
+                <input class="choice-control" type="radio" name="pass_type" value="{{ rate.code }}"{% if form.pass_type.value == rate.code or not form.pass_type.value and rate.code == 'regular_3_hour' %} checked{% endif %}>
+                <span class="pass-option__body"><strong class="pass-option__title">{{ rate.name }}</strong><span class="pass-option__price">₱{{ rate.amount|floatformat:0 }}</span><span class="pass-option__meta">{{ rate.detail }}</span></span>
+              </label>
             {% endfor %}
-          </fieldset>
-          {% if form.pass_type.errors %}<div class="form-error" id="pass-errors" role="alert">{{ form.pass_type.errors }}</div>{% endif %}
-          <p class="booking-step__hint" id="pass-help">These are the pass types currently supported for reservations. Rates are examples and need confirmation.</p>
-        </section>
-
-        <section class="card booking-step" aria-labelledby="booking-visit-heading">
-          <div class="booking-step__heading"><span class="step-badge" aria-hidden="true">2</span><h2 id="booking-visit-heading">Choose your visit details</h2></div>
-          {% if booking_role == 'staff' %}
-            <div class="form-grid booking-fields">
-              {% include "reservations/_booking_field.html" with field=form.customer %}
-              {% include "reservations/_booking_field.html" with field=form.visit_date %}
-              {% include "reservations/_booking_field.html" with field=form.party_size %}
-            </div>
-          {% else %}
-            <div class="form-grid booking-fields">
-              {% include "reservations/_booking_field.html" with field=form.visit_date %}
-              {% include "reservations/_booking_field.html" with field=form.party_size %}
-            </div>
-          {% endif %}
-        </section>
-
-        <section class="card booking-step" aria-labelledby="booking-seating-heading">
-          <div class="booking-step__heading booking-step__heading--split">
-            <div class="booking-step__title"><span class="step-badge" aria-hidden="true">3</span><h2 id="booking-seating-heading">Choose a seating preference</h2></div>
-            <span class="booking-step__aside">Final seat confirmed by staff</span>
           </div>
-          <fieldset class="booking-choice-grid seating-selector-grid" aria-describedby="seating-help{% if form.seating_preference.errors %} seating-errors{% endif %}">
-            <legend class="sr-only">Choose a preferred seating area</legend>
-            {% for value, label in form.seating_preference.field.choices %}
-              {% if value %}
-                <label class="seating-option{% if form.seating_preference.value == value or not form.seating_preference.value and value == 'any' %} is-selected{% endif %}" data-choice-card>
-                  <input class="choice-control" type="radio" name="{{ form.seating_preference.html_name }}" id="id_{{ form.seating_preference.html_name }}_{{ value }}" value="{{ value }}"{% if form.seating_preference.value == value or not form.seating_preference.value and value == 'any' %} checked{% endif %} required>
-                  <span class="seating-option__body"><strong data-preference-label>{{ label }}</strong><small>{% if value == 'window' %}Request the window zone{% elif value == 'focus' %}Request a quiet focus area{% elif value == 'shared' %}Request a shared table{% else %}Let staff choose an available seat{% endif %}</small></span>
-                </label>
-              {% endif %}
-            {% endfor %}
-          </fieldset>
-          {% if form.seating_preference.errors %}<div class="form-error" id="seating-errors" role="alert">{{ form.seating_preference.errors }}</div>{% endif %}
-          <p class="booking-step__hint" id="seating-help">This records your preference only. A floor manager assigns the physical seat after checking availability.</p>
+          <p class="booking-step__hint">Kopizina Literati members get 10% off eligible rates. Student and Barkada rates are excluded. No extra taxes or booking fees.</p>
+          {% for error in form.pass_type.errors %}<small class="form-error" role="alert">{{ error }}</small>{% endfor %}
+        </section>
 
-          {% if booking_role == 'staff' %}
-            <div class="form-grid booking-fields booking-fields--staff">
-              {% if form.seat %}{% include "reservations/_booking_field.html" with field=form.seat %}{% endif %}
-              {% include "reservations/_booking_field.html" with field=form.status %}
-              {% include "reservations/_booking_field.html" with field=form.payment_status %}
-              {% include "reservations/_booking_field.html" with field=form.customer_notes wide=True %}
-              {% include "reservations/_booking_field.html" with field=form.staff_notes wide=True %}
-            </div>
-            {% if not form.seat %}<p class="booking-step__hint booking-step__hint--notice">A floor manager or administrator assigns the physical seat after checking availability.</p>{% endif %}
-          {% else %}
-            <div class="form-grid booking-fields booking-fields--notes">
-              {% include "reservations/_booking_field.html" with field=form.customer_notes wide=True %}
-            </div>
-          {% endif %}
+        <section class="card booking-step" aria-labelledby="booking-date-heading">
+          <div class="booking-step__heading"><span class="step-badge" aria-hidden="true">2</span><h2 id="booking-date-heading">Choose a date and start time</h2></div>
+          <div class="calendar-panel" data-calendar>
+            <div class="calendar-heading"><button class="btn btn--surface btn--sm" type="button" data-month-shift="-1" aria-label="Previous month">‹</button><h3 data-calendar-title></h3><button class="btn btn--surface btn--sm" type="button" data-month-shift="1" aria-label="Next month">›</button></div>
+            <div class="calendar-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+            <div class="calendar-grid" data-calendar-grid role="group" aria-label="Available visit dates"></div>
+            <p class="booking-step__hint" data-calendar-status aria-live="polite">Choose a rate to load availability. Sunday is closed.</p>
+          </div>
+          {% for error in form.visit_date.errors %}<small class="form-error" role="alert">{{ error }}</small>{% endfor %}
+          {% for error in form.start_time.errors %}<small class="form-error" role="alert">{{ error }}</small>{% endfor %}
+          <div class="time-picker" aria-labelledby="time-slot-title"><div class="split"><h3 id="time-slot-title">Available start times</h3><span class="form-help" data-selected-date-label>Select a date first</span></div><div class="time-slot-grid" data-time-slots><p class="muted">Choose an available date to see times.</p></div></div>
+          <div class="party-control"><label for="id_party_size">Number of guests</label><input type="number" id="id_party_size" name="party_size" min="1" max="5" value="{{ form.party_size.value|default:'1' }}" inputmode="numeric" autocomplete="off"><small class="form-help" data-party-help>Most rates are for one guest. Barkada Bundle allows up to five.</small>{% for error in form.party_size.errors %}<small class="form-error" role="alert">{{ error }}</small>{% endfor %}</div>
+        </section>
+
+        <section class="card booking-step" aria-labelledby="booking-seat-heading">
+          <div class="booking-step__heading booking-step__heading--split"><div class="booking-step__title"><span class="step-badge" aria-hidden="true">3</span><h2 id="booking-seat-heading">Choose a seat on the floor plan</h2></div><span class="booking-step__aside" data-selected-seat-label>No seat selected</span></div>
+          <div class="seat-legend" aria-label="Seat availability legend"><span><i class="seat-legend__swatch is-open"></i>Available</span><span><i class="seat-legend__swatch is-yours"></i>Your selection</span><span><i class="seat-legend__swatch is-busy"></i>Held or reserved</span><span><i class="seat-legend__swatch is-off"></i>Unavailable</span></div>
+          <div class="floor-plan" data-floor-plan>
+            {% for group in seat_groups %}<section class="floor-zone" data-zone="{{ group.code }}"><h3>{{ group.label }} <small>({{ group.note }})</small></h3><div class="floor-seat-grid">
+              {% for seat in group.seats %}<button type="button" class="floor-seat" data-seat-id="{{ seat.pk }}" data-seat-code="{{ seat.code }}" data-seat-zone="{{ group.code }}" data-capacity="{{ seat.capacity }}" data-state="loading" aria-pressed="false" disabled><strong>{{ seat.code }}</strong><small>Loading</small></button>{% empty %}<p class="muted">No active seats in this zone.</p>{% endfor %}
+            </div></section>{% endfor %}
+          </div>
+          <div class="seat-select-fallback"><label for="{{ form.seat.id_for_label }}">Seat choice</label>{{ form.seat }}<small class="form-help">Select from the seat list if the floor plan is unavailable.</small></div>
+          {% for error in form.seat.errors %}<small class="form-error" role="alert">{{ error }}</small>{% endfor %}
+          <p class="booking-inline-message" data-seat-message hidden aria-live="polite"></p>
+          <p class="booking-step__hint" data-seat-policy>Seat requests stay pending until a floor manager confirms them. A selection is temporarily held for five minutes.</p>
+          <div class="hold-status" data-hold-status hidden role="status"><strong>Seat held:</strong> <span data-hold-seat></span><span> · expires in <b data-hold-countdown>5:00</b></span><button type="button" class="text-button" data-release-hold>Release</button></div>
+        </section>
+
+        <section class="card booking-step" aria-labelledby="booking-details-heading">
+          <div class="booking-step__heading"><span class="step-badge" aria-hidden="true">4</span><h2 id="booking-details-heading">Review your details</h2></div>
+          <div class="guest-details"><div class="form-field"><label>Guest</label><div class="read-only-field">{{ user.get_full_name|default:user.email }}</div><small class="form-help">Signed in as {{ user.email }}</small></div>
+            <div class="form-field"><label for="id_customer_notes">Notes <span class="optional-label">(optional)</span></label>{{ form.customer_notes }}{% for error in form.customer_notes.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</div></div>
+          <p class="booking-step__hint">Payment is due at the café. Your reservation is confirmed only after staff reviews the seat request.</p>
         </section>
       </div>
 
-      <aside class="booking-ticket" aria-label="Reservation ticket preview">
+      <aside class="booking-ticket" aria-label="Reservation summary">
         <div class="ticket-card">
-          <header class="ticket-card__header">
-            <span class="badge badge--promo">Booking preview</span>
-            <h2>Kopizina Access Ticket</h2>
-            <p>3F Leonida Building · Lucena City</p>
-          </header>
+          <header class="ticket-card__header"><span class="badge badge--promo">Booking summary</span><h2>Kopizina Access Ticket</h2><p>3F Leonida Bldg. · Lucena City</p></header>
           <div class="ticket-card__body">
             <dl class="ticket-details">
-              <div class="ticket-row"><dt>Guest</dt><dd data-ticket-value="guest">{% if booking_role == 'staff' %}Select a customer{% else %}{{ user.get_full_name|default:user.email }}{% endif %}</dd></div>
-              <div class="ticket-row"><dt>Plan</dt><dd data-ticket-value="plan">{% if form.pass_type.value == 'half_day' %}Weekend Half-Day Pass{% else %}Flexible All-Day Pass{% endif %}</dd></div>
-              <div class="ticket-row"><dt>Visit date</dt><dd class="tabular" data-ticket-value="date">{{ form.visit_date.value|default:"Choose a date" }}</dd></div>
-              <div class="ticket-row"><dt>Party size</dt><dd data-ticket-value="party">{{ form.party_size.value|default:"1" }}</dd></div>
-              <div class="ticket-row"><dt>Preference</dt><dd data-ticket-value="preference">{% if form.seating_preference.value == 'window' %}Window seat{% elif form.seating_preference.value == 'focus' %}Focus cubicle{% elif form.seating_preference.value == 'shared' %}Shared table{% else %}Any available seat{% endif %}</dd></div>
-              {% if booking_role == 'staff' %}
-                <div class="ticket-row"><dt>Assigned seat</dt><dd data-ticket-value="seat">To be assigned</dd></div>
-                <div class="ticket-row"><dt>Status</dt><dd data-ticket-value="status">{% if form.status.value == 'confirmed' %}Confirmed{% elif form.status.value == 'checked_in' %}Checked in{% elif form.status.value == 'completed' %}Completed{% elif form.status.value == 'cancelled' %}Cancelled{% else %}Pending review{% endif %}</dd></div>
-                <div class="ticket-row"><dt>Payment</dt><dd data-ticket-value="payment">{% if form.payment_status.value == 'paid' %}Recorded as paid{% else %}Due at café{% endif %}</dd></div>
-              {% else %}
-                <div class="ticket-row"><dt>Assigned seat</dt><dd>Assigned after staff review</dd></div>
-                <div class="ticket-row"><dt>Status</dt><dd>Pending staff review</dd></div>
-              {% endif %}
+              <div class="ticket-row"><dt>Guest</dt><dd>{{ user.get_full_name|default:user.email }}</dd></div>
+              <div class="ticket-row"><dt>Rate</dt><dd data-ticket-value="plan">3-Hour Bundle</dd></div>
+              <div class="ticket-row"><dt>Date</dt><dd class="tabular" data-ticket-value="date">Choose a date</dd></div>
+              <div class="ticket-row"><dt>Time</dt><dd class="tabular" data-ticket-value="time">Choose a time</dd></div>
+              <div class="ticket-row"><dt>Seat request</dt><dd data-ticket-value="seat">Choose from floor plan</dd></div>
+              <div class="ticket-row"><dt>Guests</dt><dd data-ticket-value="party">1 guest</dd></div>
+              <div class="ticket-row"><dt>Confirmation</dt><dd>Pending staff review</dd></div>
             </dl>
-
             <div class="ticket-divider" aria-hidden="true"></div>
-            <dl class="ticket-costs">
-              <div class="ticket-row"><dt>Pass fee <small>sample amount</small></dt><dd class="tabular" data-ticket-value="amount">₱{% if form.pass_type.value == 'half_day' %}220.00{% else %}350.00{% endif %}</dd></div>
-            </dl>
-            <div class="ticket-total"><strong>Total{% if booking_role == 'customer' %} due at café{% endif %}</strong><span class="tabular" data-ticket-value="total" aria-live="polite">₱{% if form.pass_type.value == 'half_day' %}220.00{% else %}350.00{% endif %}</span></div>
-            <p class="ticket-disclaimer">{% if booking_role == 'staff' %}Preview only. Saving applies the reservation status and payment state selected on the form.{% else %}Submitting sends a reservation request for staff review. Payment is due at the café.{% endif %}</p>
-            <button class="btn btn--secondary ticket-submit" type="submit">{% if booking_role == 'staff' %}Save reservation{% else %}Send reservation request{% endif %}<span aria-hidden="true">✓</span></button>
-            <a class="ticket-cancel" href="{% if booking_role == 'staff' %}{% url 'operations:reservations' %}{% else %}{% url 'reservations:list' %}{% endif %}">{% if booking_role == 'staff' %}Back to reservations{% else %}My reservations{% endif %}</a>
+            <dl class="ticket-costs"><div class="ticket-row"><dt>Rate</dt><dd class="tabular" data-ticket-value="subtotal">₱140.00</dd></div><div class="ticket-row" data-discount-row hidden><dt>Literati discount</dt><dd class="tabular" data-ticket-value="discount">−₱0.00</dd></div></dl>
+            <div class="ticket-total"><strong>Total due at café</strong><span class="tabular" data-ticket-value="total" aria-live="polite">₱140.00</span></div>
+            <p class="ticket-disclaimer">No taxes or booking fees. Seat requests are held for five minutes and await staff confirmation.</p>
+            <button class="btn btn--secondary ticket-submit" type="button" data-open-review>Review reservation <span aria-hidden="true">→</span></button>
+            <a class="ticket-cancel" href="{% url 'reservations:list' %}">My reservations</a>
           </div>
         </div>
       </aside>
     </div>
   </form>
+
+  <dialog class="booking-review" data-review-dialog aria-labelledby="review-title">
+    <form method="dialog"><button class="dialog-close" aria-label="Close review">×</button></form>
+    <span class="badge badge--promo">Confirm your details</span><h2 id="review-title">Review reservation ticket</h2><p class="muted">Check the rate, time, seat request, and total before sending this for staff confirmation.</p>
+    <dl class="review-details"><div><dt>Rate</dt><dd data-review-value="plan">—</dd></div><div><dt>Date</dt><dd data-review-value="date">—</dd></div><div><dt>Time</dt><dd data-review-value="time">—</dd></div><div><dt>Seat request</dt><dd data-review-value="seat">—</dd></div><div><dt>Guests</dt><dd data-review-value="party">—</dd></div><div><dt>Total due at café</dt><dd data-review-value="total">—</dd></div></dl>
+    <p class="review-pending">Your seat request is pending staff review. The temporary seat hold ends in five minutes.</p>
+    <div class="review-actions"><button type="button" class="btn btn--surface" data-close-review>Go back</button><button type="submit" form="reservation-form" class="btn btn--primary" data-confirm-submit>Confirm reservation</button></div>
+  </dialog>
 </section>

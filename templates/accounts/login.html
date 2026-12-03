@@ -1,20 +1,30 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Member sign in · Kopizina{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/auth.css' %}">{% endblock %}
 {% block content %}
-<div class="container">
-  <section class="auth-shell" aria-labelledby="login-heading">
-    <aside class="auth-aside"><div><p class="eyebrow" style="color:var(--color-secondary)">Kopizina member portal</p><h1>Your favorite corner desk is waiting.</h1><p>Sign in to manage reservations, see flexible-pass visits, and keep your loyalty activity in one place.</p></div><p class="script">Stay focused, stay caffeinated.</p></aside>
+<div class="container section auth-page">
+  <section class="auth-shell auth-shell--login" aria-labelledby="login-heading">
+    {% include "accounts/_auth_brand_panel.html" with auth_headline="Your favorite corner desk is waiting." auth_description="Sign in to manage reservations, see flexible-pass visits, and keep your loyalty activity in one place." auth_tagline="Stay focused, stay caffeinated." %}
     <div class="auth-content">
-      <h2 id="login-heading">Welcome back</h2>
-      <p class="muted">Use your member email and password.</p>
-      <form method="post" class="stack" novalidate>
-        {% csrf_token %}{% if form.non_field_errors %}<div class="message error">{{ form.non_field_errors }}</div>{% endif %}
-        {% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</div>{% endfor %}
+      <nav class="auth-tabs" aria-label="Member account pages">
+        <a href="{% url 'accounts:login' %}" aria-current="page">Sign in</a>
+        <a href="{% url 'accounts:signup' %}">Create account</a>
+      </nav>
+      <header class="auth-form-heading">
+        <p class="eyebrow">Welcome back</p>
+        <h2 id="login-heading">Sign in to your account</h2>
+        <p>Use your member email and password.</p>
+      </header>
+      <form method="post" class="auth-form" novalidate>
+        {% csrf_token %}
+        <div class="auth-form-fields auth-form-fields--single">
+          {% include "partials/form_fields.html" with form=form %}
+        </div>
         {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-        <button type="submit" class="btn btn--primary">Sign in</button>
+        <button type="submit" class="btn btn--primary auth-submit">Sign in to Kopizina</button>
       </form>
-      <p class="muted" style="margin-top:1.2rem">New to Kopizina? <a href="{% url 'accounts:signup' %}">Create a customer account</a>.</p>
-      <p class="form-help">Staff accounts are issued by a Kopizina administrator. Public registration only creates customer accounts.</p>
+      <p class="auth-note">Staff accounts are issued by a Kopizina administrator. Public registration creates customer accounts only.</p>
     </div>
   </section>
 </div>

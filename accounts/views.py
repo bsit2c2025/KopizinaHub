@@ -35,6 +35,11 @@ class CustomerLoginView(LoginView):
     template_name = "accounts/login.html"
     redirect_authenticated_user = True
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, "Welcome back.")
+        return response
+
     def get_success_url(self):
         if self.request.user.is_superuser:
             return reverse("administration:dashboard")

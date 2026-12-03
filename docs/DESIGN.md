@@ -251,13 +251,20 @@ Use native CSS Grid and Flexbox without external grid libraries.
 
 ### Responsive behavior
 
-- Keep the shared customer/staff shell usable at 320px and wider. At widths up to 1000px, replace the full navigation row with a keyboard-accessible menu button; expose its expanded state and let Escape close the menu. Without JavaScript, leave navigation links visible and horizontally scrollable.
+- Keep the shared customer/staff shell usable at 320px and wider. Keep navigation links visible on desktop and wider tablet layouts; wrap them below the header between 761px and 1000px. Use a keyboard-accessible menu button only at 760px and below; expose its expanded state and let Escape close it. Without JavaScript, leave navigation links visible.
+- Keep the landing hero close to the shared header with modest top padding; reserve more space below the hero than above it so the first screen feels connected and intentional.
+- Render Django action messages as fixed toasts at the lower edge of the viewport, outside document flow so feedback never pushes the page content down. Use distinct token-based status accents and accessible status/alert roles, a 44px dismiss control, and pause timed success/info notices while hovered or focused. Keep warnings and errors until dismissed.
 - At phone widths, stack form fields and report grids, keep filter controls within the viewport, and allow wide data tables to scroll inside their own wrapper. Avoid page-level horizontal scrolling.
 - Preserve 44px minimum touch targets for mobile header controls and respect `prefers-reduced-motion`.
 - Keep the landing-page location map in a responsive 4:3 frame and provide an accessible iframe title.
 - Pair the desktop map with a clear address and directions card; below 760px, stack the full-width map before the address card for touch use.
-- Use the prototype's numbered booking steps and perforated access-ticket summary for both customer and staff/superuser booking forms. Keep the summary sticky beside the form on desktop and place it after the steps on mobile. The ticket remains labeled as a preview until the saved reservation is confirmed.
-- Render only supported reservation fields: customers choose a pass, date, party size, seating preference, and notes; authorized staff may also select the customer, physical seat, status, and payment state.
+- Use the prototype's numbered booking steps and perforated access-ticket summary. Keep the customer summary sticky beside the form on desktop and place it after the steps on mobile. Staff entry forms retain the same typography, surfaces, and input patterns while exposing only role-authorized fields.
+- Customer bookings use the supplied rate catalog, then an availability-aware calendar, rate-specific time slots, a visible seat floor plan, and a five-minute seat hold. Date, duration, guest count, seat capacity, and current holds must validate in the browser and again on the server.
+- Show seats with a text label and color: available, selected/held by this customer, held by another customer, reserved, or unavailable. Do not rely on color alone. Barkada bookings use group tables that fit the guest count; other single-visit rates are one guest.
+- Make the booking summary transparent before the customer confirms: rate, date/time, requested seat, guest count, Literati discount where active, and total due at the café. Do not add unspecified taxes or fees. Flexible All-Day remains explicitly labeled as not guaranteeing a seat.
+- Use a native `<dialog>` for the pre-submit ticket review and a second saved-ticket confirmation modal after successful booking. The saved ticket shows its reference, pending staff-review state, amount, calendar download, and owner-protected modify/cancel actions.
+- Persist only non-sensitive booking selections in session storage. Never store customer names, email addresses, payment details, passwords, or authentication tokens in browser storage.
+- Render only supported reservation fields: customers choose an eligible rate, date, time, party size, seat request, and optional notes; authorized staff may also select the customer, status, payment state, and seat assignment.
 
 ### Design quality gate
 
@@ -274,6 +281,8 @@ Before handing off a UI change:
   * Centered container (`max-width: 1200px`, horizontal padding `1.5rem`).
 
   * **Split-Screen Hero / Booking Layout:** Inspired by Kopizina's promotional posters, pair a `1fr : 1fr` desktop grid (50% warm studio photography or interactive seat map, 50% solid `#F2C94C` or `#FAF4EC` booking card) that stacks vertically below `900px`.
+
+  * **Authentication Pages:** Use a two-panel member portal: a forest-sage brand panel with a concise promise, desk-lamp illustration, and implemented member benefits; a paper-surface panel with the account form and a segmented link between sign-in and customer registration. Stack the panels at tablet/mobile widths. Keep signup customer-only, use functional route links for the tabs, and never include demo credentials, autofill controls, or unimplemented feature claims.
 
 * **Custom Administrator Workspace:**
 

@@ -12,6 +12,12 @@ from reservations.models import Reservation, Seat
 class AdminCustomerForm(forms.ModelForm):
     phone = forms.CharField(max_length=32, required=False)
     address = forms.CharField(max_length=240, required=False)
+    literati_expires_on = forms.DateField(
+        label="Literati membership valid through",
+        widget=forms.DateInput(attrs={"type": "date"}),
+        required=False,
+        help_text="Set this after verifying the annual membership payment. The 10% rate discount ends after this date.",
+    )
     password = forms.CharField(
         label="Temporary password",
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
@@ -38,6 +44,7 @@ class AdminCustomerForm(forms.ModelForm):
             if profile:
                 self.fields["phone"].initial = profile.phone
                 self.fields["address"].initial = profile.address
+                self.fields["literati_expires_on"].initial = profile.literati_expires_on
 
     def clean_password(self):
         password = self.cleaned_data.get("password")
@@ -92,7 +99,11 @@ class AdminCustomerForm(forms.ModelForm):
                 user.save()
                 Profile.objects.update_or_create(
                     user=user,
-                    defaults={"phone": self.cleaned_data["phone"], "address": self.cleaned_data["address"]},
+                    defaults={
+                        "phone": self.cleaned_data["phone"],
+                        "address": self.cleaned_data["address"],
+                        "literati_expires_on": self.cleaned_data["literati_expires_on"],
+                    },
                 )
         return user
 

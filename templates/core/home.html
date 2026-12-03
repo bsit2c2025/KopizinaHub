@@ -37,23 +37,36 @@
 
   <section class="section--compact" id="passes" aria-labelledby="passes-heading">
     <div class="section-heading">
-      <div><p class="eyebrow">Coworking &amp; café rates</p><h2 id="passes-heading">Flexible passes, focused days</h2></div>
-      <p>Choose a visit that fits your day. Prices shown are sample rates from the supplied prototype and need confirmation. Reservations are confirmed by the Kopizina team.</p>
+      <div><p class="eyebrow">Current coworking rates</p><h2 id="passes-heading">Pick the time that fits your day</h2></div>
+      <p>Choose a single visit to reserve a seat, or ask the team about multi-day passes and Literati membership. Reservations are reviewed by Kopizina staff.</p>
     </div>
-    <div class="card-grid">
-      <article class="card pass-card">
-        <div class="pass-card__top"><span class="badge badge--success">Prototype rate</span><h3>Flexible All-Day Pass</h3><div class="pass-price"><strong>₱350</strong><span class="muted">/ sample day</span></div></div>
-        <div class="pass-card__body"><ul><li>Stay from 8:00 AM to 9:00 PM</li><li>One reserved seat for your visit</li><li>Wi-Fi, power, and a quiet place to work</li></ul><a class="btn btn--primary" href="{% if user.is_customer %}{% url 'reservations:create' %}{% else %}{% url 'accounts:signup' %}{% endif %}">Reserve all-day access</a></div>
-      </article>
-      <article class="card pass-card">
-        <div class="pass-card__top pass-card__top--accent"><span class="badge badge--neutral">Prototype example</span><h3>7-Day Flex Pack</h3><div class="pass-price"><strong>₱1,499</strong><span class="muted">sample price</span></div></div>
-        <div class="pass-card__body"><ul><li>Prototype terms: seven all-day visits within 30 days</li><li>Visit credits appear in your member profile</li><li>Confirm pack terms with staff</li></ul><a class="btn btn--secondary" href="{% if user.is_customer %}{% url 'profile' %}{% else %}{% url 'accounts:signup' %}{% endif %}">See member access</a></div>
-      </article>
-      <article class="card pass-card">
-        <div class="pass-card__top"><span class="badge badge--warning">Prototype example</span><h3>Weekend Half-Day</h3><div class="pass-price"><strong>₱220</strong><span class="muted">sample price</span></div></div>
-        <div class="pass-card__body"><ul><li>Prototype example: a five-hour work session</li><li>Choose a seating preference</li><li>Verify current terms with staff</li></ul><a class="btn btn--primary" href="{% if user.is_customer %}{% url 'reservations:create' %}{% else %}{% url 'accounts:signup' %}{% endif %}">Reserve a half-day</a></div>
-      </article>
+    <div class="rate-catalog">
+      {% for group in rate_groups %}
+        <section class="rate-group" aria-labelledby="rate-group-{{ forloop.counter }}">
+          <h3 id="rate-group-{{ forloop.counter }}">{{ group.name }}</h3>
+          <div class="card-grid">
+            {% for rate in group.rates %}
+              <article class="card pass-card">
+                <div class="pass-card__top{% if rate.category == 'All-day access' %} pass-card__top--accent{% endif %}">
+                  <span class="badge badge--neutral">{{ rate.category }}</span>
+                  <h4>{{ rate.name }}</h4>
+                  <div class="pass-price"><strong>₱{{ rate.amount|floatformat:0 }}</strong></div>
+                </div>
+                <div class="pass-card__body">
+                  <p>{{ rate.detail }}</p>
+                  {% if rate.reservable %}
+                    <a class="btn btn--primary" href="{% if user.is_customer %}{% url 'reservations:create' %}?rate={{ rate.code|urlencode }}{% else %}{% url 'accounts:signup' %}{% endif %}">Reserve this rate</a>
+                  {% else %}
+                    <p class="rate-card__availability">Available through the Kopizina team</p>
+                  {% endif %}
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </section>
+      {% endfor %}
     </div>
+    <p class="rate-note">Pay at the café. Literati discounts require an active membership recorded by staff. Student Bundles require a valid student ID.</p>
   </section>
 
   <section class="section--compact" aria-labelledby="weekend-heading">
@@ -69,15 +82,15 @@
   <section class="section" id="hours" aria-labelledby="hours-heading">
     <div class="schedule-board">
       <div class="split schedule-board__heading">
-        <div><p class="eyebrow">Plan your visit</p><h2 id="hours-heading">Listed schedule · please confirm</h2><p class="muted">3rd Floor, Leonida Building · Maharlika Highway · Lucena City</p></div>
-        <span class="badge badge--warning">Hours need confirmation</span>
+        <div><p class="eyebrow">Plan your visit</p><h2 id="hours-heading">Open Monday–Saturday</h2><p class="muted">3rd Floor, Leonida Building · Maharlika Highway · Lucena City</p></div>
+        <span class="badge badge--success">8:00 AM–9:00 PM</span>
       </div>
       <div class="schedule-rows">
-        <div class="schedule-strip"><div><strong>MON – THU</strong><span class="muted">Listed operating days</span></div><span class="tabular">8:00 AM–9:00 PM*</span></div>
-        <div class="schedule-strip"><div><strong>FRI – SAT</strong><span class="muted">Listed operating days</span></div><span class="tabular">8:00 AM–9:00 PM*</span></div>
-        <div class="schedule-strip"><div><strong>SUNDAY</strong><span class="muted">Hours not listed</span></div><span class="badge badge--neutral">Confirm first</span></div>
+        <div class="schedule-strip"><div><strong>MONDAY–FRIDAY</strong><span class="muted">Regular and student rates available</span></div><span class="tabular">8:00 AM–9:00 PM</span></div>
+        <div class="schedule-strip"><div><strong>SATURDAY</strong><span class="muted">Regular rates available</span></div><span class="tabular">8:00 AM–9:00 PM</span></div>
+        <div class="schedule-strip"><div><strong>SUNDAY</strong><span class="muted">Closed</span></div><span class="badge badge--neutral">No reservations</span></div>
       </div>
-      <p class="schedule-note">*The supplied business extraction also mentions a 9:00 AM opening. Verify the current schedule directly with Kopizina.</p>
+      <p class="schedule-note">Student Bundles are available Monday–Friday from 9:00 AM to 5:00 PM and require a valid student ID.</p>
     </div>
   </section>
 

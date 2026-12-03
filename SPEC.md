@@ -21,10 +21,10 @@ Unauthenticated visitors cannot see customer or staff records. A customer cannot
 ## Required pages and behavior
 
 - `/`: responsive landing page following the supplied prototype and `docs/DESIGN.md`, including the user-provided Google Maps embed for Kopizina Learning Hub.
-- Shared customer/staff pages must remain usable from 320px mobile widths upward: collapse navigation behind an accessible menu, let data tables scroll within their own region, and reflow forms, filters, and content grids without page-level horizontal overflow.
+- Shared customer/staff pages must remain usable from 320px mobile widths upward: keep desktop navigation visible, collapse it behind an accessible menu at 760px and below, let data tables scroll within their own region, and reflow forms, filters, and content grids without page-level horizontal overflow.
 - Shared site header and footer and the application administrator workspace: use the supplied `resources/logo.jpg` brand mark, cropped as transparent light/dark variants so it remains legible with either theme.
 - `/accounts/signup/`, `/accounts/login/`, `/accounts/logout/`: customer-only registration and Django session authentication.
-- `/reservations/`, `/reservations/new/`: customer reservation list and booking form; customer requests a date and seating preference, while a floor manager assigns the physical seat.
+- `/reservations/`, `/reservations/new/`: customer reservation list and booking form; customers choose an eligible rate, visit date/time, and available seat from the floor plan. The server validates availability and holds a selection temporarily before saving a pending request.
 - `/profile/`: editable customer profile, reservations, remaining flexible-pass visits and history, and loyalty balance/history.
 - `/staff/`: staff business dashboard with database-backed counts and navigation.
 - `/staff/reservations/`, `/staff/inventory/`, `/staff/employees/`, `/staff/reports/`: staff search, filtering, CRUD, attendance and report workflows.
@@ -36,16 +36,34 @@ Unauthenticated visitors cannot see customer or staff records. A customer cannot
 ## Core functions
 
 1. Authentication: unique email sign-in, strong password validation and hashing, login/logout, and server-side access checks.
-2. Reservations: customers create and view their own bookings; staff search, filter, update status, and cancel; a seat cannot have two active reservations on the same date.
+2. Reservations: customers select a visit rate, date/time, party size, and physical seat from a live floor plan; staff search, filter, update status, and cancel. The server rejects overlapping active reservations and holds selected seats temporarily during checkout.
 3. Customer profile: customers update their own contact/profile fields and see their own activity only.
 4. Flexible access and loyalty: staff-recorded credits, redemptions, and points are stored as auditable ledger entries; customers can only view their own balances and history.
 5. Staff: superusers create/assign staff roles; staff maintain their own profile and clock in/out; authorized staff can search employees and review attendance.
 6. Floor operations: floor managers assign an active seat to an eligible reservation and update seat availability. Assignment must reject occupied or inactive seats.
 7. Dashboard, CRUD, search, and reports: show current records and provide reservation, inventory, employee, customer, and sales summaries. Sales are derived from reservations manually marked paid by staff; there is no payment gateway.
 
-## Reservation ticketing frontend scope
+## Reservation rates and ticketing
 
-The customer booking page and staff/superuser reservation form use the prototype's numbered booking steps and side ticket-summary composition. This frontend phase only presents and previews fields already supported by the reservation forms: customer, pass type, visit date, party size, seating preference, notes, and, when authorized, assigned seat, status, and payment status. The preview is not a confirmed reservation or issued ticket. Customer requests remain pending until staff review, and floor managers assign customer seats. Do not show selectable time slots, café add-ons, virtual-office plans, voucher packs, or per-date seat availability as if they were saved or validated; these are not part of the current reservation data model. Keep sample amounts clearly identified as examples and due at the café.
+The rate sheets supplied by the user are the source of truth for prices. Show prices in Philippine pesos and keep them in one server-side catalog used for both form choices and ticket totals:
+
+| Rate | Price | Booking rule |
+| --- | ---: | --- |
+| 1-hour stay | ₱50 | One-hour seat visit |
+| 3-hour bundle | ₱140 | Three-hour seat visit |
+| 5-hour bundle | ₱200 | Five-hour seat visit |
+| Student bundle | ₱100 | Three hours, Monday–Friday, 9 AM–5 PM; student eligibility checked by staff |
+| Barkada bundle | ₱490 | Three hours, group of up to five |
+| Flexible all-day access | ₱350 | Valid for the day; no guaranteed seat |
+| Guaranteed all-day seat | ₱450 | Valid for the day with a selected seat |
+| Weekly unlimited access | ₱999 | Seven consecutive days |
+| Monthly unlimited access | ₱2,499 | 30 consecutive days |
+| 2–5 month unlimited access | ₱4,699 / ₱6,699 / ₱8,499 / ₱9,999 | Validity follows the purchased number of months |
+| Kopizina Literati membership | ₱500 / year | 10% off regular, all-day, and unlimited rates while active |
+
+The booking flow uses a clear progress indicator, calendar, rate-appropriate time choices, and a selectable floor plan showing open, held, occupied, and out-of-service seats. Use 8 AM–9 PM Monday–Saturday as the reservation window; Sunday is closed. The Student Bundle is available weekdays from 9 AM–5 PM. Show a persistent ticket summary with the saved price before confirmation. Validate date, time, party size, rate eligibility, and seat capacity inline and again on the server. A short seat hold must be visible with a countdown and must expire server-side. On confirmation, show a modal/ticket summary with the saved booking reference, amount, status, calendar option, and modify/cancel links. A customer-selected seat is held as a pending request until a floor manager or administrator confirms or changes it.
+
+Multi-day unlimited rates and Literati membership must be presented as separate access products, not as single-day seat bookings. Track active Literati expiry before applying its discount; student and Barkada special rates do not receive the Literati discount. Customer and staff forms share the ticket styling but expose only permitted actions. Do not treat prices as taxes-inclusive or add fees because none are specified by the supplied rates.
 
 ## Prototype review and implementation decisions
 
@@ -55,11 +73,11 @@ The prototype is a useful reference for the warm café palette, pass cards, week
 
 The earlier implementation exposed Django's stock admin site. That provided model tables but did not meet the requirement for a business dashboard, quick navigation, administrator account workflows, or transaction history. Replace it with application-native pages at `/admin/`, reuse the existing persisted operations for reservation and inventory work, and keep all administrator routes restricted to active superusers. Use cancellation, archiving, or deactivation for destructive actions so reservation and ledger history remains auditable.
 
-The local business-data extraction identifies the business as Kopizina Learning Hub and a coworking/study space in Lucena City. It warns that its Facebook source was not fully accessible, the listed schedule has a conflicting 8:00 AM vs. 9:00 AM start time, Sunday hours are unknown, current coworking rates are unconfirmed, and reward/promotion rules need verification. Therefore prototype prices (₱350, ₱1,499, and ₱220), Sunday closure, speed claims, and promotion terms are sample design content only. Keep such values visibly marked as examples or ask the business to confirm before treating them as current facts. Do not publish the extracted phone number without verification.
+The local business-data extraction identifies Kopizina Learning Hub as a coworking/study space in Lucena City. The user supplied the rate sheets above and confirmed 8 AM–9 PM Monday–Saturday availability, which supersede earlier prototype sample prices and conflicting hours. Student Bundle hours come from its rate sheet. Reward/promotion rules beyond the Literati discount remain unverified. Do not publish the extracted phone number without verification.
 
 ## Scope limits
 
-SQLite is the required database. Payment is recorded manually by staff; no online payment, email/SMS delivery, QR scanning, or production deployment is included. Reservation amounts are prototype sample rates until verified; sales reports must be described as records based on those configured amounts, not audited accounting. Loyalty balances are generic staff-recorded points; do not encode unverified reward thresholds. Virtual-office services and real sales/financial accounting are out of scope unless this specification is amended.
+SQLite is the required database. Payment is recorded manually by staff; no online payment, email/SMS delivery, QR scanning, or production deployment is included. Sales reports must be described as reservation records at the configured rates, not audited accounting. Loyalty balances are generic staff-recorded points; do not encode unverified reward thresholds. Virtual-office services and real sales/financial accounting are out of scope unless this specification is amended.
 
 ## Acceptance criteria
 
@@ -73,4 +91,5 @@ SQLite is the required database. Payment is recorded manually by staff; no onlin
 - Dashboard/report values reflect saved data, search/filter controls change displayed results, and all forms include CSRF protection.
 - The custom `/admin/` workspace provides record totals, business statistics, quick navigation, reservation monitoring, CRUD access, filtered reports, and transaction history; only active superusers can open it.
 - Reservation cancellations, inventory/seat archives, and account deactivations preserve related operational history.
+- Reservation form prices match the supplied rate sheets; date/time/seat availability, temporary holds, inline validation, ticket summary, confirmation reference, and calendar action are server-validated and owner-protected.
 - `python manage.py check`, migrations, and the automated Django tests pass.

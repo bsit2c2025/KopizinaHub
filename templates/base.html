@@ -56,8 +56,14 @@
   </header>
 
   {% if messages %}
-    <div class="container message-list" aria-live="polite">
-      {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+    <div class="toast-region" role="region" aria-label="Notifications">
+      {% for message in messages %}
+        <div class="toast toast--{{ message.level_tag }}" data-toast{% if 'success' in message.tags or 'info' in message.tags %} data-toast-timeout="7000"{% endif %} role="{% if 'error' in message.tags %}alert{% else %}status{% endif %}" aria-atomic="true">
+          <span class="toast__icon" aria-hidden="true">{% if 'success' in message.tags %}✓{% elif 'error' in message.tags %}!{% elif 'warning' in message.tags %}△{% else %}i{% endif %}</span>
+          <p class="toast__message">{{ message }}</p>
+          <button class="toast__dismiss" type="button" aria-label="Dismiss notification" data-toast-dismiss>×</button>
+        </div>
+      {% endfor %}
     </div>
   {% endif %}
 
@@ -70,7 +76,7 @@
         <img class="brand-logo brand-logo--dark" src="{% static 'img/kopizina-logo-dark.png' %}" alt="" aria-hidden="true" width="1254" height="352">
       </a>
       <p>Find a seat. Find your focus. · Lucena City</p>
-      <p>Listed: Monday–Saturday · Confirm current hours with Kopizina</p>
+      <p>Monday–Saturday · 8:00 AM–9:00 PM · Sunday closed</p>
     </div>
   </footer>
 </body>

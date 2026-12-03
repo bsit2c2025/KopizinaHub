@@ -1,35 +1,192 @@
+from datetime import timedelta
+
 from django import forms
-from django.contrib.auth import get_user_model
+from django.db.models import Q
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from accounts.models import User
+from reservations.availability import end_time_for_rate, seat_statuses, start_times_for_rate
 from reservations.models import Reservation, Seat
+from reservations.rates import BOOKING_RATE_CHOICES, RATE_BY_CODE
 
-User = get_user_model()
+
+def _open_dates_from(today=None, count=30):
+    today = today or timezone.localdate()
+    dates = []
+    candidate = today
+    while len(dates) < count:
+        if candidate.weekday() < 6:
+            dates.append(candidate)
+        candidate += timedelta(days=1)
+    return dates
 
 
 class ReservationForm(forms.ModelForm):
+    pass_type = forms.ChoiceField(choices=BOOKING_RATE_CHOICES, widget=forms.RadioSelect)
+    visit_date = forms.DateField(
+        label="Visit date",
+        widget=forms.DateInput(attrs={"type": "date", "autocomplete": "off"}),
+    )
+    start_time = forms.TimeField(
+        label="Start time",
+        required=False,
+        input_formats=["%H:%M", "%H:%M:%S"],
+        widget=forms.TimeInput(attrs={"type": "time", "step": "1800"}),
+    )
+    end_time = forms.TimeField(required=False, widget=forms.HiddenInput())
+    party_size = forms.IntegerField(
+        min_value=1,
+        max_value=5,
+        initial=1,
+        label="Guests",
+        widget=forms.NumberInput(attrs={"min": 1, "max": 5, "inputmode": "numeric"}),
+    )
+    seat = forms.ModelChoiceField(queryset=Seat.objects.none(), required=False)
+    hold_token = forms.CharField(required=False, widget=forms.HiddenInput())
+    customer_notes = forms.CharField(
+        required=False,
+        label="Notes (optional)",
+        widget=forms.Textarea(attrs={"rows": 3, "maxlength": 1000}),
+    )
+
     class Meta:
         model = Reservation
-        fields = ("visit_date", "pass_type", "party_size", "seating_preference", "customer_notes")
-        widgets = {
-            "visit_date": forms.DateInput(attrs={"type": "date"}),
-            "party_size": forms.NumberInput(attrs={"min": 1, "max": 8}),
-            "customer_notes": forms.Textarea(attrs={"rows": 3}),
-        }
+        fields = ("pass_type", "visit_date", "start_time", "end_time", "party_size", "seat", "customer_notes", "hold_token")
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, customer=None, **kwargs):
+        self.customer = customer
         super().__init__(*args, **kwargs)
-        self.fields["visit_date"].widget.attrs["min"] = timezone.localdate().isoformat()
+        self.original_booking = {
+            "visit_date": self.instance.visit_date,
+            "start_time": self.instance.start_time,
+            "end_time": self.instance.end_time,
+            "pass_type": self.instance.pass_type,
+            "party_size": self.instance.party_size,
+            "seat_id": self.instance.seat_id,
+        } if self.instance.pk else None
+        self.fields["seat"].queryset = Seat.objects.filter(is_active=True).order_by("zone", "code")
+        self.fields["seat"].widget.attrs["data-seat-fallback"] = "true"
+        self.fields["pass_type"].widget.attrs.update({"data-rate-input": "true"})
+        self.fields["visit_date"].widget = forms.DateInput(attrs={"type": "date", "autocomplete": "off"})
+        self.fields["visit_date"].required = False
+        self.fields["start_time"].required = False
+        initial = self.initial.get("visit_date") or (self.instance.visit_date if self.instance.pk else None)
+        if not initial:
+            self.initial["visit_date"] = _open_dates_from()[0]
+        if not self.instance.pk and not self.is_bound:
+            self.initial.setdefault("pass_type", self.data.get("pass_type") or "regular_3_hour")
+        if self.instance.pk:
+            self.initial.setdefault("start_time", self.instance.start_time)
+            self.initial.setdefault("end_time", self.instance.end_time)
+            self.initial.setdefault("seat", self.instance.seat_id)
 
-    def clean_visit_date(self):
-        visit_date = self.cleaned_data["visit_date"]
+    def clean(self):
+        cleaned = super().clean()
+        pass_type = cleaned.get("pass_type")
+        visit_date = cleaned.get("visit_date")
+        start_time = cleaned.get("start_time")
+        seat = cleaned.get("seat")
+        party_size = cleaned.get("party_size")
+        rate = RATE_BY_CODE.get(pass_type)
+        if not rate or not visit_date or not party_size:
+            return cleaned
+
         if visit_date < timezone.localdate():
-            raise forms.ValidationError("Choose today or a future date.")
-        return visit_date
+            self.add_error("visit_date", "Choose today or a future date.")
+        if visit_date.weekday() == 6:
+            self.add_error("visit_date", "Kopizina is closed on Sundays. Choose Monday–Saturday.")
+        if pass_type == Reservation.PassType.BARKADA_3_HOUR:
+            if party_size > 5:
+                self.add_error("party_size", "The Barkada Bundle includes up to five guests.")
+            if seat and seat.zone != Seat.Zone.GROUP:
+                self.add_error("seat", "Choose a group table for the Barkada Bundle.")
+        elif party_size != 1:
+            self.add_error("party_size", "This rate is for one guest. Choose the Barkada Bundle for a group.")
+
+        if not start_time:
+            self.add_error("start_time", "Choose an available time slot.")
+            return cleaned
+        possible_times = start_times_for_rate(pass_type, visit_date)
+        if start_time not in possible_times:
+            self.add_error("start_time", "Choose one of the available start times for this rate.")
+        end_time = end_time_for_rate(pass_type, start_time)
+        if end_time:
+            cleaned["end_time"] = end_time
+        elif cleaned.get("end_time"):
+            end_time = cleaned["end_time"]
+        if not end_time:
+            self.add_error("start_time", "Choose a valid time for this rate.")
+            return cleaned
+
+        if rate.get("seat_required") and not seat:
+            self.add_error("seat", "Choose an available seat on the floor plan.")
+        if seat:
+            states = seat_statuses(
+                pass_type,
+                visit_date,
+                start_time,
+                party_size=party_size,
+                customer=self.customer,
+                exclude_reservation_id=self.instance.pk,
+            )
+            state = next((row["state"] for row in states if row["seat"].pk == seat.pk), "unavailable")
+            if state not in {"open", "yours"}:
+                self.add_error("seat", "That seat is no longer available. Choose another open seat.")
+            hold = getattr(self.customer, "reservation_seat_hold", None) if self.customer else None
+            token = cleaned.get("hold_token")
+            if not hold or not hold.is_active or str(hold.token) != token or hold.seat_id != seat.pk:
+                unchanged_existing_booking = bool(
+                    self.original_booking
+                    and self.original_booking["seat_id"] == seat.pk
+                    and self.original_booking["visit_date"] == visit_date
+                    and self.original_booking["start_time"] == start_time
+                    and self.original_booking["end_time"] == end_time
+                    and self.original_booking["pass_type"] == pass_type
+                    and self.original_booking["party_size"] == party_size
+                )
+                if not unchanged_existing_booking:
+                    self.add_error("seat", "Select an open seat and hold it before continuing.")
+        elif cleaned.get("hold_token"):
+            cleaned["hold_token"] = ""
+
+        if not self.errors:
+            self.instance.seating_preference = {
+                Seat.Zone.WINDOW: Reservation.SeatingPreference.WINDOW,
+                Seat.Zone.FOCUS: Reservation.SeatingPreference.FOCUS,
+                Seat.Zone.GROUP: Reservation.SeatingPreference.SHARED,
+            }.get(seat.zone if seat else None, Reservation.SeatingPreference.ANY)
+            self.instance.visit_date = visit_date
+            self.instance.start_time = start_time
+            self.instance.end_time = end_time
+            self.instance.pass_type = pass_type
+            self.instance.party_size = party_size
+            self.instance.seat = seat
+            self.instance.customer = self.customer or self.instance.customer
+            try:
+                self.instance.clean()
+            except ValidationError as exc:
+                for field, errors in exc.error_dict.items():
+                    for error in errors:
+                        self.add_error(field if field in self.fields else None, error)
+        return cleaned
 
     def save(self, commit=True):
         reservation = super().save(commit=False)
-        reservation.amount = reservation.expected_amount
+        reservation.customer = self.customer or reservation.customer
+        reservation.start_time = self.cleaned_data["start_time"]
+        reservation.end_time = self.cleaned_data["end_time"]
+        reservation.seating_preference = {
+            Seat.Zone.WINDOW: Reservation.SeatingPreference.WINDOW,
+            Seat.Zone.FOCUS: Reservation.SeatingPreference.FOCUS,
+            Seat.Zone.GROUP: Reservation.SeatingPreference.SHARED,
+        }.get(reservation.seat.zone if reservation.seat else None, Reservation.SeatingPreference.ANY)
+        quote = reservation.quote_for(reservation.customer)
+        reservation.amount = quote["total"]
+        reservation.discount_amount = quote["discount"]
+        if self.instance.pk:
+            reservation.status = Reservation.Status.PENDING
+            reservation.assigned_by = None
         if commit:
             reservation.save()
             self.save_m2m()
@@ -40,51 +197,50 @@ class StaffReservationForm(forms.ModelForm):
     class Meta:
         model = Reservation
         fields = (
-            "customer",
-            "visit_date",
-            "pass_type",
-            "party_size",
-            "seating_preference",
-            "seat",
-            "status",
-            "payment_status",
-            "customer_notes",
-            "staff_notes",
+            "customer", "visit_date", "pass_type", "start_time", "end_time", "party_size", "seat",
+            "seating_preference", "status", "payment_status", "customer_notes", "staff_notes",
         )
         widgets = {
             "visit_date": forms.DateInput(attrs={"type": "date"}),
-            "party_size": forms.NumberInput(attrs={"min": 1, "max": 8}),
-            "customer_notes": forms.Textarea(attrs={"rows": 2}),
-            "staff_notes": forms.Textarea(attrs={"rows": 2}),
+            "start_time": forms.TimeInput(format="%H:%M", attrs={"type": "time", "step": "1800"}),
+            "end_time": forms.TimeInput(format="%H:%M", attrs={"type": "time", "step": "1800"}),
         }
 
-    def __init__(self, *args, allow_seat=False, **kwargs):
+    def __init__(self, *args, allow_seat=True, **kwargs):
+        self.allow_seat = allow_seat
         super().__init__(*args, **kwargs)
         self.fields["customer"].queryset = User.objects.filter(role=User.Role.CUSTOMER, is_active=True)
-        if allow_seat:
-            self.fields["seat"].queryset = Seat.objects.filter(is_active=True)
-        else:
+        self.fields["pass_type"].choices = BOOKING_RATE_CHOICES + (("half_day", "Legacy half-day reservation"),)
+        self.fields["seat"].queryset = Seat.objects.filter(is_active=True)
+        if not allow_seat:
             self.fields.pop("seat")
-
-    def clean_visit_date(self):
-        visit_date = self.cleaned_data["visit_date"]
-        if visit_date < timezone.localdate() and (
-            not self.instance.pk or visit_date != self.instance.visit_date
-        ):
-            raise forms.ValidationError("Choose today or a future date for a new reservation.")
-        return visit_date
 
     def clean(self):
         cleaned = super().clean()
-        seat = cleaned.get("seat")
-        party_size = cleaned.get("party_size")
-        if seat and party_size and seat.capacity < party_size:
-            self.add_error("seat", "This seat cannot fit the full party.")
+        if not all(cleaned.get(key) for key in ("customer", "visit_date", "pass_type", "start_time", "end_time", "party_size")):
+            return cleaned
+        candidate = self.instance
+        for field in ("customer", "visit_date", "pass_type", "start_time", "end_time", "party_size", "seat", "status"):
+            if field in cleaned:
+                setattr(candidate, field, cleaned[field])
+        try:
+            candidate.full_clean()
+        except ValidationError as exc:
+            if hasattr(exc, "error_dict"):
+                for field, errors in exc.error_dict.items():
+                    for error in errors:
+                        self.add_error(field if field in self.fields else None, error)
+            else:
+                self.add_error(None, exc)
         return cleaned
 
     def save(self, commit=True):
         reservation = super().save(commit=False)
-        reservation.amount = reservation.expected_amount
+        pricing_inputs = {"pass_type", "customer"}
+        if reservation._state.adding or pricing_inputs.intersection(self.changed_data):
+            quote = reservation.quote_for(reservation.customer)
+            reservation.amount = quote["total"]
+            reservation.discount_amount = quote["discount"]
         if commit:
             reservation.save()
             self.save_m2m()
@@ -98,24 +254,36 @@ class SeatAssignmentForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        available = Seat.objects.filter(is_active=True)
-        if self.instance.pk:
-            blocked_seats = Reservation.objects.filter(
-                visit_date=self.instance.visit_date,
-                status__in=[Reservation.Status.PENDING, Reservation.Status.CONFIRMED, Reservation.Status.CHECKED_IN],
-            ).exclude(pk=self.instance.pk).values_list("seat_id", flat=True)
-            available = available.exclude(pk__in=blocked_seats)
-        self.fields["seat"].queryset = available.order_by("zone", "code")
+        reservation = self.instance
+        candidates = Seat.objects.filter(is_active=True, capacity__gte=reservation.party_size)
+        rate = RATE_BY_CODE.get(reservation.pass_type, {})
+        if rate.get("seat_zone"):
+            candidates = candidates.filter(zone=rate["seat_zone"])
+        self.fields["seat"].queryset = candidates.order_by("zone", "code")
+        if reservation.seat_id:
+            self.fields["seat"].initial = reservation.seat_id
 
     def clean_seat(self):
-        seat = self.cleaned_data["seat"]
-        if seat.capacity < self.instance.party_size:
+        seat = self.cleaned_data.get("seat")
+        if not seat:
+            raise forms.ValidationError("Choose a seat.")
+        reservation = self.instance
+        if seat.capacity < reservation.party_size:
             raise forms.ValidationError("This seat cannot fit the full party.")
-        conflict = Reservation.objects.filter(
+        rate = RATE_BY_CODE.get(reservation.pass_type, {})
+        if rate.get("seat_zone") and seat.zone != rate["seat_zone"]:
+            raise forms.ValidationError("Choose a group table for the Barkada Bundle.")
+        conflicts = Reservation.objects.filter(
             seat=seat,
-            visit_date=self.instance.visit_date,
-            status__in=[Reservation.Status.PENDING, Reservation.Status.CONFIRMED, Reservation.Status.CHECKED_IN],
-        ).exclude(pk=self.instance.pk)
-        if conflict.exists():
-            raise forms.ValidationError("This seat is already assigned for that date.")
+            visit_date=reservation.visit_date,
+            status__in=(Reservation.Status.PENDING, Reservation.Status.CONFIRMED, Reservation.Status.CHECKED_IN),
+        ).exclude(pk=reservation.pk)
+        if reservation.start_time and reservation.end_time:
+            conflicts = conflicts.filter(
+                Q(start_time__isnull=True)
+                | Q(end_time__isnull=True)
+                | Q(start_time__lt=reservation.end_time, end_time__gt=reservation.start_time)
+            )
+        if conflicts.exists():
+            raise forms.ValidationError("This seat is taken during the selected time.")
         return seat

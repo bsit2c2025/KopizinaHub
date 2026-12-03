@@ -86,7 +86,7 @@ def reservation_create(request):
         try:
             reservation.save()
         except IntegrityError:
-            form.add_error("seat", "This seat has already been assigned for that date.")
+            form.add_error("seat", "This seat is already reserved during that time.")
         else:
             messages.success(request, f"Reservation {reservation.reference} was created.")
             return redirect("operations:reservations")
@@ -112,7 +112,7 @@ def reservation_edit(request, pk):
         try:
             reservation.save()
         except IntegrityError:
-            form.add_error("seat", "This seat has already been assigned for that date.")
+            form.add_error("seat", "This seat is already reserved during that time.")
         else:
             messages.success(request, f"Reservation {reservation.reference} was updated.")
             return redirect("operations:reservations")
@@ -345,8 +345,11 @@ def floor(request):
         visit_date=visit_date,
         status__in=[Reservation.Status.PENDING, Reservation.Status.CONFIRMED, Reservation.Status.CHECKED_IN],
     ).select_related("customer", "seat").order_by("created_at")
-    seat_assignments = {booking.seat_id: booking for booking in bookings if booking.seat_id}
-    seat_rows = [{"seat": seat, "booking": seat_assignments.get(seat.pk)} for seat in active_seats]
+    seat_assignments = {}
+    for booking in bookings:
+        if booking.seat_id:
+            seat_assignments.setdefault(booking.seat_id, []).append(booking)
+    seat_rows = [{"seat": seat, "bookings": seat_assignments.get(seat.pk, [])} for seat in active_seats]
     booking_rows = [
         {"reservation": booking, "form": SeatAssignmentForm(instance=booking)}
         for booking in bookings

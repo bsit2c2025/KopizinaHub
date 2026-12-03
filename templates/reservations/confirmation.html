@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Reservation {{ reservation.reference }} · Kopizina{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/booking.css' %}">{% endblock %}
+{% block content %}
+<div class="container section reservation-confirmation" data-booking-confirmation>
+  <header class="confirmation-heading"><span class="badge badge--promo">Request received</span><h1>Your reservation is with the floor team.</h1><p>Your seat request is saved as pending. Staff will review it and confirm the final seat. Payment is due at the café.</p></header>
+  <article class="ticket-card confirmation-ticket">
+    <header class="ticket-card__header"><span class="badge badge--promo">Kopizina access ticket</span><h2>Reservation {{ reservation.reference }}</h2><p>Keep this reference for updates and check-in.</p></header>
+    <div class="ticket-card__body"><dl class="ticket-details">
+      <div class="ticket-row"><dt>Guest</dt><dd>{{ reservation.customer.get_full_name|default:reservation.customer.email }}</dd></div>
+      <div class="ticket-row"><dt>Rate</dt><dd>{{ reservation.get_pass_type_display }}</dd></div>
+      <div class="ticket-row"><dt>Date</dt><dd>{{ reservation.visit_date|date:"D, M j, Y" }}</dd></div>
+      <div class="ticket-row"><dt>Time</dt><dd>{% if reservation.start_time %}{{ reservation.start_time|time:"g:i A" }}–{{ reservation.end_time|time:"g:i A" }}{% else %}All day{% endif %}</dd></div>
+      <div class="ticket-row"><dt>Seat request</dt><dd>{% if reservation.seat %}{{ reservation.seat.code }} · awaiting staff confirmation{% else %}No seat requested{% endif %}</dd></div>
+      <div class="ticket-row"><dt>Guests</dt><dd>{{ reservation.party_size }}</dd></div>
+      <div class="ticket-row"><dt>Status</dt><dd>{% if reservation.status == "pending" %}Pending staff confirmation{% else %}{{ reservation.get_status_display }}{% endif %}</dd></div>
+      <div class="ticket-row"><dt>Payment</dt><dd>{{ reservation.get_payment_status_display }}</dd></div>
+    </dl><div class="ticket-divider"></div><dl class="ticket-costs">
+      <div class="ticket-row"><dt>Rate</dt><dd>₱{{ quote.subtotal|floatformat:2 }}</dd></div>
+      {% if quote.discount %}<div class="ticket-row"><dt>Literati discount</dt><dd>−₱{{ quote.discount|floatformat:2 }}</dd></div>{% endif %}
+    </dl><div class="ticket-total"><strong>Total due at café</strong><span>₱{{ quote.total|floatformat:2 }}</span></div>
+      <p class="ticket-disclaimer">No taxes or booking fees have been added. Your requested seat is held only until staff review is complete.</p>
+      <div class="confirmation-actions"><a class="btn btn--primary" href="{% url 'reservations:calendar' reservation.pk %}">Add to calendar</a><a class="btn btn--surface" href="{% url 'reservations:update' reservation.pk %}">Modify request</a><a class="btn btn--surface" href="{% url 'reservations:list' %}">My reservations</a></div>
+      {% if reservation.status == "pending" or reservation.status == "confirmed" %}<form method="post" action="{% url 'reservations:cancel' reservation.pk %}" class="confirmation-cancel">{% csrf_token %}<button class="btn btn--danger btn--sm" type="submit">Cancel reservation</button></form>{% endif %}
+    </div>
+  </article>
+  <dialog class="booking-review confirmation-modal" data-confirmation-dialog aria-labelledby="confirmation-modal-title">
+    <form method="dialog"><button class="dialog-close" type="submit" data-confirmation-close aria-label="Close ticket summary">×</button></form>
+    <div class="confirmation-mark" aria-hidden="true">✓</div><span class="badge badge--promo">Reservation saved</span><h2 id="confirmation-modal-title">Check your ticket</h2>
+    <p>Your request <strong>{{ reservation.reference }}</strong> is pending staff confirmation. Review the seat, visit time, and amount below.</p>
+    <div class="confirmation-modal-ticket"><strong>{{ reservation.get_pass_type_display }}</strong><span>{{ reservation.visit_date|date:"D, M j" }} · {% if reservation.start_time %}{{ reservation.start_time|time:"g:i A" }}–{{ reservation.end_time|time:"g:i A" }}{% else %}All day{% endif %}</span><span>{% if reservation.seat %}Seat {{ reservation.seat.code }} requested{% else %}No seat requested{% endif %}</span><strong>₱{{ quote.total|floatformat:2 }} due at café</strong></div>
+    <button class="btn btn--primary" type="button" data-confirmation-close>View full ticket</button>
+  </dialog>
+</div>
+{% endblock %}

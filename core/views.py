@@ -4,11 +4,15 @@ from django.shortcuts import render
 from django.shortcuts import render
 
 from reservations.models import Seat
+from reservations.rates import RATE_GROUPS
 
 
 def home(request):
     return render(
         request,
         "core/home.html",
-        {"active_seat_count": Seat.objects.filter(is_active=True).count()},
+        {
+            "active_seat_count": Seat.objects.filter(is_active=True).count(),
+            "rate_groups": RATE_GROUPS,
+        },
     )

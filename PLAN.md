@@ -31,19 +31,17 @@ docs/                    # Design guide and supplied prototype
 - The customer role is the safe default. Staff and floor-manager roles are granted only by a superuser.
 - Staff use custom application pages. The built-in Django admin interface is not exposed; only active superusers can access the application-native `/admin/` workspace.
 - The administrator dashboard links to existing reservation/inventory workflows and provides superuser-only customer, employee, seat, report, and transaction-history pages.
-- Booking asks the customer for date and preference; floor managers assign a seat. The database and validation prevent conflicting active bookings.
+- Booking uses the user-provided rate catalog, lets customers choose a date/time and seat from the floor plan, and saves a pending request for staff review. The database and validation prevent overlapping active seat bookings.
 - Sales summaries use manually recorded reservation payment status. Pass and loyalty changes have append-only transaction history.
 - Keep JavaScript for progressive enhancement; authentication, authorization, validation, and persistence remain server-side.
 
-## Phased reservation ticketing work
+## Reservation rate and ticketing work
 
-Complete and review each phase before starting the next:
+1. **Rate catalog and records:** Add the prices supplied by the user as a single server-side catalog. Persist reservation start/end times and the selected seat; snapshot the amount so later rate changes do not rewrite history. Keep multi-day passes and annual membership as distinct access products.
+2. **Live availability:** Build a date calendar, rate-aware time slots, floor plan, seat-capacity checks, and short server-side seat holds. Availability must include active reservations and unexpired holds.
+3. **Validation and confirmation:** Add inline errors, progress state, safe local draft restoration, sticky ticket summary, confirmation modal, saved booking reference, calendar action, and owner-protected modify/cancel links. Recalculate the total and recheck the hold on POST.
 
-1. **Frontend (current phase):** Rebuild customer and staff/superuser reservation forms in the prototype's numbered-step layout with a responsive ticket preview. Use existing form fields and named routes only; keep the preview clearly marked as a draft. Add small progressive-enhancement JavaScript to reflect current selections. Do not change views, models, migrations, or SQLite in this phase.
-2. **Reservation workflow:** After the frontend is reviewed, connect ticket submission and staff/admin handling to the existing reservation lifecycle. Confirm that displayed status, amount, seat assignment, and ticket reference always come from server-validated saved data.
-3. **Data extensions (only if approved):** Compare any requested time slot, café add-on, voucher, or ticket-delivery fields against the model. Amend `SPEC.md` and add SQLite migrations only for approved, persisted requirements; never imply unsupported fields were saved.
-
-The customer form must request a seating preference; only an authorized floor manager or superuser may assign a physical seat. Keep customer and staff/superuser booking pages visually consistent while showing each role only its permitted controls.
+Keep customer and staff/superuser booking pages visually consistent while showing each role only its permitted controls. Only staff or superusers may change reservation status/payment or override customer seat choices.
 
 ## Definition of done
 

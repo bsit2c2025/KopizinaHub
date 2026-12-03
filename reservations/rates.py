@@ -1,0 +1,173 @@
+from decimal import Decimal
+
+
+RATE_CATALOG = (
+    {
+        "code": "regular_1_hour",
+        "name": "1-Hour Stay",
+        "category": "Regular rates",
+        "amount": Decimal("50.00"),
+        "detail": "A quick stop for focused work or study.",
+        "duration_minutes": 60,
+        "reservable": True,
+        "seat_required": True,
+        "literati_discount": True,
+    },
+    {
+        "code": "regular_3_hour",
+        "name": "3-Hour Bundle",
+        "category": "Regular rates",
+        "amount": Decimal("140.00"),
+        "detail": "A mid-length work session with extra savings.",
+        "duration_minutes": 180,
+        "reservable": True,
+        "seat_required": True,
+        "literati_discount": True,
+    },
+    {
+        "code": "regular_5_hour",
+        "name": "5-Hour Bundle",
+        "category": "Regular rates",
+        "amount": Decimal("200.00"),
+        "detail": "Extended focused time at a better rate.",
+        "duration_minutes": 300,
+        "reservable": True,
+        "seat_required": True,
+        "literati_discount": True,
+    },
+    {
+        "code": "student_3_hour",
+        "name": "Student Bundle",
+        "category": "Special rates",
+        "amount": Decimal("100.00"),
+        "detail": "Three hours, Monday–Friday, 9 AM–5 PM. Bring a valid student ID.",
+        "duration_minutes": 180,
+        "reservable": True,
+        "seat_required": True,
+        "student_only": True,
+        "literati_discount": False,
+    },
+    {
+        "code": "barkada_3_hour",
+        "name": "Barkada Bundle",
+        "category": "Special rates",
+        "amount": Decimal("490.00"),
+        "detail": "Three hours for up to five guests at a group table.",
+        "duration_minutes": 180,
+        "reservable": True,
+        "seat_required": True,
+        "max_party_size": 5,
+        "seat_zone": "group",
+        "literati_discount": False,
+    },
+    {
+        "code": "all_day_flexible",
+        "name": "Flexible All-Day Access",
+        "category": "All-day access",
+        "amount": Decimal("350.00"),
+        "detail": "Come and go within the day. A seat is not guaranteed.",
+        "duration_minutes": None,
+        "reservable": True,
+        "seat_required": False,
+        "seat_guaranteed": False,
+        "literati_discount": True,
+    },
+    {
+        "code": "all_day_guaranteed",
+        "name": "Guaranteed All-Day Seat",
+        "category": "All-day access",
+        "amount": Decimal("450.00"),
+        "detail": "Reserve a specific seat and stay all day.",
+        "duration_minutes": None,
+        "reservable": True,
+        "seat_required": True,
+        "seat_guaranteed": True,
+        "literati_discount": True,
+    },
+    {
+        "code": "weekly_unlimited",
+        "name": "Weekly Unli Access",
+        "category": "Unlimited access",
+        "amount": Decimal("999.00"),
+        "detail": "Seven consecutive days, starting on your chosen date.",
+        "duration_days": 7,
+        "reservable": False,
+        "literati_discount": True,
+    },
+    {
+        "code": "monthly_unlimited",
+        "name": "Monthly Unli Access",
+        "category": "Unlimited access",
+        "amount": Decimal("2499.00"),
+        "detail": "30 consecutive days, starting on your chosen date.",
+        "duration_days": 30,
+        "reservable": False,
+        "literati_discount": True,
+    },
+    {
+        "code": "unlimited_2_months",
+        "name": "2-Month Unli Access",
+        "category": "Unlimited access",
+        "amount": Decimal("4699.00"),
+        "detail": "Two-month unlimited access.",
+        "duration_months": 2,
+        "reservable": False,
+        "literati_discount": True,
+    },
+    {
+        "code": "unlimited_3_months",
+        "name": "3-Month Unli Access",
+        "category": "Unlimited access",
+        "amount": Decimal("6699.00"),
+        "detail": "Three-month unlimited access.",
+        "duration_months": 3,
+        "reservable": False,
+        "literati_discount": True,
+    },
+    {
+        "code": "unlimited_4_months",
+        "name": "4-Month Unli Access",
+        "category": "Unlimited access",
+        "amount": Decimal("8499.00"),
+        "detail": "Four-month unlimited access.",
+        "duration_months": 4,
+        "reservable": False,
+        "literati_discount": True,
+    },
+    {
+        "code": "unlimited_5_months",
+        "name": "5-Month Unli Access",
+        "category": "Unlimited access",
+        "amount": Decimal("9999.00"),
+        "detail": "Five-month unlimited access.",
+        "duration_months": 5,
+        "reservable": False,
+        "literati_discount": True,
+    },
+    {
+        "code": "literati_annual",
+        "name": "Kopizina Literati",
+        "category": "Membership",
+        "amount": Decimal("500.00"),
+        "detail": "One year of membership with 10% off regular, all-day, and unlimited rates.",
+        "duration_months": 12,
+        "reservable": False,
+        "literati_discount": False,
+    },
+)
+
+RATE_BY_CODE = {rate["code"]: rate for rate in RATE_CATALOG}
+BOOKING_RATES = tuple(rate for rate in RATE_CATALOG if rate["reservable"])
+BOOKING_RATE_CHOICES = tuple((rate["code"], rate["name"]) for rate in BOOKING_RATES)
+RATE_GROUPS = tuple(
+    {
+        "name": category,
+        "rates": tuple(rate for rate in RATE_CATALOG if rate["category"] == category),
+    }
+    for category in dict.fromkeys(rate["category"] for rate in RATE_CATALOG)
+)
+
+LEGACY_PASS_CHOICES = (("half_day", "Legacy half-day reservation"),)
+ALL_PASS_CHOICES = BOOKING_RATE_CHOICES + tuple(
+    (rate["code"], rate["name"]) for rate in RATE_CATALOG if not rate["reservable"]
+) + LEGACY_PASS_CHOICES
