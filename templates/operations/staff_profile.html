@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Staff profile · Kopizina{% endblock %}
+{% block content %}
+<div class="container staff-shell">{% include "operations/_sidebar.html" %}<section class="staff-content"><div class="card form-card">
+  <p class="eyebrow">Team profile · {{ profile.employee_code }}</p><h1 class="display">My staff profile</h1><p class="muted">You can update your contact name and phone. Account role and employee code are managed by a superuser.</p>
+  <form method="post" novalidate>{% csrf_token %}<div class="form-grid">{% include "partials/form_fields.html" with form=form %}</div><div class="form-actions"><button class="btn btn--primary" type="submit">Save profile</button></div></form>
+</div></section></div>
+{% endblock %}

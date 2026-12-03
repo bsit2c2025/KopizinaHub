@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Member sign in · Kopizina{% endblock %}
+{% block content %}
+<div class="container">
+  <section class="auth-shell" aria-labelledby="login-heading">
+    <aside class="auth-aside"><div><p class="eyebrow" style="color:var(--color-secondary)">Kopizina member portal</p><h1>Your favorite corner desk is waiting.</h1><p>Sign in to manage reservations, see flexible-pass visits, and keep your loyalty activity in one place.</p></div><p class="script">Stay focused, stay caffeinated.</p></aside>
+    <div class="auth-content">
+      <h2 id="login-heading">Welcome back</h2>
+      <p class="muted">Use your member email and password.</p>
+      <form method="post" class="stack" novalidate>
+        {% csrf_token %}{% if form.non_field_errors %}<div class="message error">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</div>{% endfor %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button type="submit" class="btn btn--primary">Sign in</button>
+      </form>
+      <p class="muted" style="margin-top:1.2rem">New to Kopizina? <a href="{% url 'accounts:signup' %}">Create a customer account</a>.</p>
+      <p class="form-help">Staff accounts are issued by a Kopizina administrator. Public registration only creates customer accounts.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "administration/base.html" %}
+{% block admin_title %}Seats{% endblock %}
+{% block admin_content %}
+<header class="page-heading"><div><p class="eyebrow">Space setup</p><h1>Seats</h1><p>Manage seat codes, zones, capacity, and availability.</p></div><a class="btn btn--primary" href="{% url 'administration:seat_create' %}">Create seat</a></header>
+<section class="card card--flat">
+  <form class="filter-bar" method="get">
+    <div class="form-field"><label for="q">Search seats</label><input id="q" name="q" type="search" value="{{ q }}" placeholder="Seat code or description"></div>
+    <div class="form-field"><label for="state">Availability</label><select id="state" name="state"><option value="active"{% if state == "active" %} selected{% endif %}>In service</option><option value="inactive"{% if state == "inactive" %} selected{% endif %}>Out of service</option><option value="all"{% if state == "all" %} selected{% endif %}>All seats</option></select></div>
+    <button class="btn btn--surface" type="submit">Filter</button><a class="btn btn--surface" href="{% url 'administration:seats' %}">Clear</a>
+  </form>
+  {% if seats %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Zone</th><th>Capacity</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    {% for seat in seats %}<tr><td class="tabular"><strong>{{ seat.code }}</strong></td><td>{{ seat.get_zone_display }}</td><td>{{ seat.capacity }}</td><td>{{ seat.description|default:seat.maintenance_note|default:"—" }}</td>
+      <td>{% if seat.is_active %}<span class="badge badge--success">In service</span>{% else %}<span class="badge badge--neutral">Out of service</span>{% endif %}</td>
+      <td><div class="admin-actions"><a class="btn btn--surface btn--sm" href="{% url 'administration:seat_edit' seat.pk %}">Edit</a>{% if seat.is_active %}<form class="admin-inline-form" method="post" action="{% url 'administration:seat_deactivate' seat.pk %}">{% csrf_token %}<button class="btn btn--danger btn--sm" type="submit">Take out of service</button></form>{% endif %}</div></td>
+    </tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state">No seats match this search.</div>{% endif %}
+  {% include "administration/_pagination.html" with page_obj=seats q=q state=state %}
+</section>
+{% endblock %}

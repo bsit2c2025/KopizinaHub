@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ page_title }} · Kopizina{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/booking.css' %}"><script defer src="{% static 'js/booking.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="container section">
+  {% include "reservations/_booking_form.html" with form=form page_title="Reserve Your Coworking Desk" booking_role="customer" %}
+</div>
+{% endblock %}

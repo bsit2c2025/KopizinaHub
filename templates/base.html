@@ -1,0 +1,77 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAF4EC">
+  <title>{% block title %}KopizinaHub · Find your focus{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,700;9..144,800&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/operations.css' %}">
+  <script defer src="{% static 'js/site.js' %}"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="container navbar">
+      <a class="brand" href="{% url 'core:home' %}" aria-label="KopizinaHub home">
+        <img class="brand-logo brand-logo--light" src="{% static 'img/kopizina-logo.png' %}" alt="" aria-hidden="true" width="1254" height="352">
+        <img class="brand-logo brand-logo--dark" src="{% static 'img/kopizina-logo-dark.png' %}" alt="" aria-hidden="true" width="1254" height="352">
+      </a>
+      <nav class="nav-links" id="primary-navigation" aria-label="Main navigation">
+        <a href="{% url 'core:home' %}#passes">Spaces &amp; passes</a>
+        <a href="{% url 'core:home' %}#location">Find us</a>
+        {% if user.is_customer %}
+          <a href="{% url 'reservations:create' %}">Reserve a desk</a>
+          <a href="{% url 'reservations:list' %}">My reservations</a>
+          <a href="{% url 'profile' %}">My profile</a>
+        {% elif user.is_staff_member or user.is_superuser %}
+          <a href="{% url 'operations:dashboard' %}">Staff workspace</a>
+          {% if user.is_floor_manager %}<a href="{% url 'operations:floor' %}">Floor plan</a>{% endif %}
+          {% if user.is_superuser %}<a href="{% url 'administration:dashboard' %}">Administration</a>{% endif %}
+        {% else %}
+          <a href="{% url 'accounts:signup' %}">Become a member</a>
+        {% endif %}
+      </nav>
+      <div class="nav-actions">
+        <button class="btn btn--surface nav-toggle" type="button" data-nav-toggle aria-controls="primary-navigation" aria-expanded="false" aria-label="Open navigation" hidden>☰</button>
+        <button class="btn btn--surface btn--sm icon-button" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Toggle color theme">☾</button>
+        {% if user.is_authenticated %}
+          <span class="badge badge--neutral account-label" title="{{ user.get_full_name|default:user.email }}">{{ user.get_full_name|default:user.email }}</span>
+          <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">
+            {% csrf_token %}<button class="btn btn--surface btn--sm" type="submit">Sign out</button>
+          </form>
+        {% else %}
+          <a class="btn btn--surface btn--sm" href="{% url 'accounts:login' %}">Sign in</a>
+          <a class="btn btn--primary btn--sm btn--join" href="{% url 'accounts:signup' %}">Join Kopizina</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="container message-list" aria-live="polite">
+      {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  <main class="site-main" id="main-content" tabindex="-1">{% block content %}{% endblock %}</main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <a class="brand" href="{% url 'core:home' %}" aria-label="Kopizina home">
+        <img class="brand-logo brand-logo--light" src="{% static 'img/kopizina-logo.png' %}" alt="" aria-hidden="true" width="1254" height="352">
+        <img class="brand-logo brand-logo--dark" src="{% static 'img/kopizina-logo-dark.png' %}" alt="" aria-hidden="true" width="1254" height="352">
+      </a>
+      <p>Find a seat. Find your focus. · Lucena City</p>
+      <p>Listed: Monday–Saturday · Confirm current hours with Kopizina</p>
+    </div>
+  </footer>
+</body>
+</html>

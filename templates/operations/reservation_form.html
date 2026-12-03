@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ page_title }} · Staff · Kopizina{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/booking.css' %}"><script defer src="{% static 'js/booking.js' %}"></script>{% endblock %}
+{% block content %}
+{% if user.is_superuser %}
+  <div class="container section">
+    {% include "reservations/_booking_form.html" with form=form page_title=page_title booking_role="staff" %}
+  </div>
+{% else %}
+  <div class="container staff-shell">
+    {% include "operations/_sidebar.html" %}
+    <section class="staff-content">
+      {% include "reservations/_booking_form.html" with form=form page_title=page_title booking_role="staff" %}
+    </section>
+  </div>
+{% endif %}
+{% endblock %}

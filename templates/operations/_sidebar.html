@@ -1,0 +1,12 @@
+<nav class="staff-sidebar" aria-label="Staff workspace">
+  <h2>Floor &amp; café</h2>
+  <a href="{% url 'operations:dashboard' %}">Overview</a>
+  <a href="{% url 'operations:reservations' %}">Reservations</a>
+  <a href="{% url 'operations:customers' %}">Customers</a>
+  <a href="{% url 'operations:attendance' %}">My attendance</a>
+  <a href="{% url 'operations:staff_profile' %}">My staff profile</a>
+  <a href="{% url 'operations:employees' %}">Employees</a>
+  <a href="{% url 'operations:inventory' %}">Inventory</a>
+  <a href="{% url 'operations:reports' %}">Reports</a>
+  {% if user.is_floor_manager %}<a href="{% url 'operations:floor' %}">Floor plan</a>{% endif %}
+</nav>

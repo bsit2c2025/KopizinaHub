@@ -1,0 +1,10 @@
+{% extends "administration/base.html" %}
+{% block admin_title %}{{ page_title }}{% endblock %}
+{% block admin_content %}
+<header class="page-heading"><div><p class="eyebrow">Space setup</p><h1>{{ page_title }}</h1><p>Seats with upcoming bookings cannot be taken out of service until the bookings are reassigned or cancelled.</p></div></header>
+<section class="card form-card admin-form-card">
+  <form method="post" novalidate>{% csrf_token %}<div class="form-grid">{% include "partials/form_fields.html" with form=form %}</div>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">Save seat</button><a class="btn btn--surface" href="{% url 'administration:seats' %}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

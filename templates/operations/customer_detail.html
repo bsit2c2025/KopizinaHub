@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Customer record · Staff · Kopizina{% endblock %}
+{% block content %}
+<div class="container staff-shell">{% include "operations/_sidebar.html" %}<section class="staff-content">
+  <header class="page-heading"><div><p class="eyebrow">Customer record</p><h1>{{ customer.get_full_name|default:customer.email }}</h1><p>{{ customer.email }} · {{ profile.phone|default:"No phone on file" }}</p></div><a class="btn btn--surface" href="{% url 'operations:customers' %}">Back to customers</a></header>
+  <div class="stat-grid"><div class="stat-card"><span>Flexible visits remaining</span><strong>{{ pass_wallet.visits_remaining }}</strong></div><div class="stat-card"><span>Loyalty points</span><strong>{{ loyalty_account.points_balance }}</strong></div></div>
+  <div class="report-columns" style="margin-top:1rem">
+    <section class="card"><h2>Record pass activity</h2><p class="muted">Use a positive number to issue visits or a negative number to record a redemption.</p><form method="post" class="stack">{% csrf_token %}<input type="hidden" name="action" value="pass">{% include "partials/form_fields.html" with form=pass_form %}<button class="btn btn--primary" type="submit">Save pass change</button></form></section>
+    <section class="card"><h2>Record loyalty activity</h2><p class="muted">Use a positive number to award points or a negative number for a redemption.</p><form method="post" class="stack">{% csrf_token %}<input type="hidden" name="action" value="loyalty">{% include "partials/form_fields.html" with form=loyalty_form %}<button class="btn btn--primary" type="submit">Save point change</button></form></section>
+  </div>
+  <div class="dashboard-grid">
+    <section class="card"><h2>Recent reservations</h2>{% if reservations %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Reference</th><th>Date</th><th>Seat</th><th>Status</th></tr></thead><tbody>{% for booking in reservations %}<tr><td class="tabular">{{ booking.reference }}</td><td>{{ booking.visit_date }}</td><td>{{ booking.seat.code|default:"Unassigned" }}</td><td>{{ booking.get_status_display }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">No reservations recorded.</p>{% endif %}</section>
+    <section class="card"><h2>Latest pass and loyalty entries</h2><ul class="ledger-list">{% for event in pass_transactions %}<li><span>Pass · {{ event.reason }}</span><strong>{{ event.delta }}</strong></li>{% endfor %}{% for event in loyalty_transactions %}<li><span>Loyalty · {{ event.reason }}</span><strong>{{ event.delta }} pts</strong></li>{% endfor %}</ul></section>
+  </div>
+</section></div>
+{% endblock %}

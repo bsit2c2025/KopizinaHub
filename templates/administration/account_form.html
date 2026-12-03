@@ -1,0 +1,10 @@
+{% extends "administration/base.html" %}
+{% block admin_title %}{{ page_title }}{% endblock %}
+{% block admin_content %}
+<header class="page-heading"><div><p class="eyebrow">{% if record_type == "customer" %}Customer account{% else %}Staff account{% endif %}</p><h1>{{ page_title }}</h1><p>Passwords are stored using Django’s password hashing and never shown after saving.</p></div></header>
+<section class="card form-card admin-form-card">
+  <form method="post" novalidate>{% csrf_token %}<div class="form-grid">{% include "partials/form_fields.html" with form=form %}</div>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">Save account</button><a class="btn btn--surface" href="{% if record_type == 'customer' %}{% url 'administration:customers' %}{% else %}{% url 'administration:employees' %}{% endif %}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

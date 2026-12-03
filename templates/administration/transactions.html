@@ -1,0 +1,27 @@
+{% extends "administration/base.html" %}
+{% block admin_title %}Transaction history{% endblock %}
+{% block admin_content %}
+<header class="page-heading"><div><p class="eyebrow">Audit trail · {{ matched_count }} matching records</p><h1>Transaction history</h1><p>Recorded sales and pass, loyalty, and inventory movements.</p></div></header>
+<section class="card card--flat">
+  <form class="filter-bar" method="get">
+    <div class="form-field"><label for="from">From</label><input id="from" name="from" type="date" value="{{ start|date:'Y-m-d' }}"></div>
+    <div class="form-field"><label for="to">To</label><input id="to" name="to" type="date" value="{{ end|date:'Y-m-d' }}"></div>
+    <div class="form-field"><label for="type">Transaction type</label><select id="type" name="type"><option value="all"{% if kind == "all" %} selected{% endif %}>All types</option>{% for value,label in type_choices %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="form-field"><label for="q">Search</label><input id="q" name="q" type="search" value="{{ q }}" placeholder="Customer, item, reference, or reason"></div>
+    <button class="btn btn--primary" type="submit">Filter history</button><a class="btn btn--surface" href="{% url 'administration:transactions' %}">Clear</a>
+  </form>
+  <p class="admin-note admin-note--spaced">{{ sales_date_note }} Each transaction type is limited to its 200 most recent matching records before pagination.</p>
+  {% if transactions %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Type</th><th>Customer / item</th><th>Details</th><th>Change</th><th>Recorded by</th></tr></thead><tbody>
+    {% for entry in transactions %}<tr>
+      <td>{{ entry.date_label }}</td><td><span class="badge badge--neutral">{{ entry.kind_label }}</span></td><td>{{ entry.party }}</td><td>{{ entry.description }}</td>
+      <td class="tabular">{% if entry.kind == "sale" %}₱{{ entry.amount|floatformat:2 }}{% else %}<span class="{% if entry.is_positive %}admin-positive{% else %}admin-negative{% endif %}">{% if entry.is_positive %}+{% endif %}{{ entry.amount }} {{ entry.unit }}</span>{% endif %}</td>
+      <td>{{ entry.recorded_by }}</td>
+    </tr>{% endfor %}
+  </tbody></table></div>
+  <nav class="admin-pagination" aria-label="Transaction history pagination"><span class="muted">Page {{ transactions.number }} of {{ transactions.paginator.num_pages }}</span><div class="cluster">
+    {% if transactions.has_previous %}<a class="btn btn--surface btn--sm" href="?from={{ start|date:'Y-m-d' }}&amp;to={{ end|date:'Y-m-d' }}&amp;type={{ kind|urlencode }}&amp;q={{ q|urlencode }}&amp;page={{ transactions.previous_page_number }}">Previous</a>{% endif %}
+    {% if transactions.has_next %}<a class="btn btn--surface btn--sm" href="?from={{ start|date:'Y-m-d' }}&amp;to={{ end|date:'Y-m-d' }}&amp;type={{ kind|urlencode }}&amp;q={{ q|urlencode }}&amp;page={{ transactions.next_page_number }}">Next</a>{% endif %}
+  </div></nav>
+  {% else %}<div class="empty-state">No transactions match this date range and search.</div>{% endif %}
+</section>
+{% endblock %}

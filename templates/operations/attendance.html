@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}My attendance · Staff · Kopizina{% endblock %}
+{% block content %}
+<div class="container staff-shell">{% include "operations/_sidebar.html" %}<section class="staff-content">
+  <header class="page-heading"><div><p class="eyebrow">Team operations · {{ today }}</p><h1>My attendance</h1><p>Clock-in and clock-out times are saved to your staff account.</p></div></header>
+  <section class="card"><div class="split"><div><h2>Today’s shift</h2>{% if current %}<p>Clocked in at <strong>{{ current.clock_in|date:"g:i A" }}</strong>{% if current.clock_out %} · Clocked out at <strong>{{ current.clock_out|date:"g:i A" }}</strong>{% else %} · <span class="badge badge--success">On shift</span>{% endif %}</p>{% else %}<p class="muted">No attendance record yet for today.</p>{% endif %}</div>
+    {% if not current %}<form method="post" action="{% url 'operations:attendance_action' %}">{% csrf_token %}<input type="hidden" name="action" value="clock_in"><button class="btn btn--primary" type="submit">Clock in</button></form>{% elif not current.clock_out %}<form method="post" action="{% url 'operations:attendance_action' %}">{% csrf_token %}<input type="hidden" name="action" value="clock_out"><button class="btn btn--secondary" type="submit">Clock out</button></form>{% else %}<span class="badge badge--neutral">Shift complete</span>{% endif %}
+  </div></section>
+  <section class="card" style="margin-top:1rem"><h2>Recent attendance history</h2>{% if records %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Work date</th><th>Clock in</th><th>Clock out</th><th>Hours</th></tr></thead><tbody>{% for record in records %}<tr><td>{{ record.work_date }}</td><td>{{ record.clock_in|date:"g:i A" }}</td><td>{{ record.clock_out|date:"g:i A"|default:"—" }}</td><td>{% if record.clock_out %}{{ record.hours_display }}{% else %}<span class="muted">In progress</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state">Attendance history will appear here.</div>{% endif %}</section>
+</section></div>
+{% endblock %}

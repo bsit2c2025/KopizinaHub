@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% block admin_title %}Administrator workspace{% endblock %} · Kopizina{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/administration.css' %}">{% endblock %}
+{% block content %}
+<div class="container admin-shell">
+  <aside class="admin-sidebar">
+    <p class="eyebrow">Business controls</p>
+    <nav aria-label="Administrator workspace">
+      <a href="{% url 'administration:dashboard' %}">Overview</a>
+      <a href="{% url 'operations:reservations' %}">Reservations</a>
+      <a href="{% url 'administration:customers' %}">Customers</a>
+      <a href="{% url 'administration:employees' %}">Employees</a>
+      <a href="{% url 'operations:inventory' %}">Inventory</a>
+      <a href="{% url 'administration:seats' %}">Seats</a>
+      <a href="{% url 'administration:reports' %}">Reports</a>
+      <a href="{% url 'administration:transactions' %}">Transaction history</a>
+    </nav>
+  </aside>
+  <section class="admin-content">{% block admin_content %}{% endblock %}</section>
+</div>
+{% endblock %}

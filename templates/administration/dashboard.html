@@ -1,0 +1,65 @@
+{% extends "administration/base.html" %}
+{% block admin_title %}Dashboard{% endblock %}
+{% block admin_content %}
+<header class="page-heading">
+  <div><p class="eyebrow">Administrator workspace · {{ today }}</p><h1>Business dashboard</h1><p>Monitor reservations, people, seats, stock, and recorded sales.</p></div>
+  <a class="btn btn--primary" href="{% url 'operations:reservation_create' %}">Create reservation</a>
+</header>
+
+<section aria-labelledby="total-records-heading">
+  <div class="section-heading"><div><p class="eyebrow">Business overview</p><h2 id="total-records-heading">Total records</h2></div><p>{{ total_record_count }} saved customer, staff, reservation, inventory, and seat records.</p></div>
+  <div class="stat-grid">
+    <article class="stat-card"><span>Reservations</span><strong>{{ reservation_count }}</strong><small class="muted">{{ active_reservation_count }} currently active</small></article>
+    <article class="stat-card"><span>Customers</span><strong>{{ customer_count }}</strong><small class="muted">{{ active_customer_count }} active accounts</small></article>
+    <article class="stat-card"><span>Staff accounts</span><strong>{{ staff_count }}</strong><small class="muted">{{ active_staff_count }} active accounts</small></article>
+    <article class="stat-card"><span>Inventory items</span><strong>{{ inventory_count }}</strong><small class="muted">{{ low_stock_count }} need attention</small></article>
+    <article class="stat-card"><span>Seats</span><strong>{{ seat_count }}</strong><small class="muted">{{ active_seat_count }} in service</small></article>
+  </div>
+</section>
+
+<section class="admin-report-section" aria-labelledby="admin-statistics-heading">
+  <div class="section-heading"><div><p class="eyebrow">Live activity</p><h2 id="admin-statistics-heading">Statistics</h2></div><p>Sales include reservations staff recorded as paid.</p></div>
+  <div class="stat-grid">
+    <article class="stat-card"><span>Today’s reservations</span><strong>{{ today_reservations }}</strong></article>
+    <article class="stat-card"><span>Pending review</span><strong>{{ pending_reservations }}</strong></article>
+    <article class="stat-card"><span>Recorded sales today</span><strong>₱{{ today_sales|floatformat:2 }}</strong></article>
+    <article class="stat-card"><span>Recorded sales this month</span><strong>₱{{ month_sales|floatformat:2 }}</strong></article>
+  </div>
+</section>
+
+<section class="admin-report-section" aria-labelledby="quick-navigation-heading">
+  <div class="section-heading"><div><p class="eyebrow">Go to work</p><h2 id="quick-navigation-heading">Quick navigation</h2></div></div>
+  <div class="admin-shortcut-grid">
+    <a class="admin-shortcut" href="{% url 'operations:reservations' %}"><strong>Reservation monitor</strong><span>Search bookings, update status, assign seats, or cancel.</span></a>
+    <a class="admin-shortcut" href="{% url 'administration:customers' %}"><strong>Customer accounts</strong><span>Create, search, edit, and deactivate customer accounts.</span></a>
+    <a class="admin-shortcut" href="{% url 'administration:employees' %}"><strong>Staff accounts</strong><span>Manage employee profiles and staff roles.</span></a>
+    <a class="admin-shortcut" href="{% url 'operations:inventory' %}"><strong>Inventory</strong><span>Update items, adjust stock, and view stock status.</span></a>
+    <a class="admin-shortcut" href="{% url 'administration:seats' %}"><strong>Seat records</strong><span>Add seats, update capacity, and manage availability.</span></a>
+    <a class="admin-shortcut" href="{% url 'administration:reports' %}"><strong>Reports</strong><span>Generate date-filtered sales and operations summaries.</span></a>
+    <a class="admin-shortcut" href="{% url 'administration:transactions' %}"><strong>Transaction history</strong><span>Review recorded sales, pass, loyalty, and stock changes.</span></a>
+    <a class="admin-shortcut" href="{% url 'operations:dashboard' %}"><strong>Staff workspace</strong><span>Open the daily attendance and operations overview.</span></a>
+  </div>
+</section>
+
+<div class="admin-overview">
+  <section class="card" aria-labelledby="business-overview-heading">
+    <div class="split"><div><p class="eyebrow">Today · {{ today }}</p><h2 id="business-overview-heading">Business overview</h2></div><a href="{% url 'administration:reports' %}">Open reports</a></div>
+    <ul class="admin-status-list">
+      <li><span>Seats assigned today</span><strong>{{ occupied_seat_count }} / {{ active_seat_count }}</strong></li>
+      {% for status in status_rows %}<li><span>{{ status.label }} reservations</span><strong>{{ status.value }}</strong></li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card" aria-labelledby="low-stock-heading">
+    <div class="split"><div><p class="eyebrow">Inventory</p><h2 id="low-stock-heading">Low stock</h2></div><a href="{% url 'operations:inventory' %}">Manage stock</a></div>
+    {% if low_stock_items %}<ul class="admin-stock-list">{% for item in low_stock_items %}<li><span>{{ item.name }}</span><strong class="tabular">{{ item.quantity }} {{ item.unit }}</strong></li>{% endfor %}</ul>
+    {% else %}<p class="empty-state">No active items are below their reorder level.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card card--flat admin-report-section">
+  <div class="split"><div><p class="eyebrow">Monitor bookings</p><h2>Upcoming reservations</h2></div><a class="btn btn--surface btn--sm" href="{% url 'operations:reservations' %}">View all reservations</a></div>
+  {% if upcoming_reservations %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Reference</th><th>Customer</th><th>Visit date</th><th>Seat</th><th>Status</th><th>Payment</th></tr></thead><tbody>
+    {% for reservation in upcoming_reservations %}<tr><td class="tabular"><strong>{{ reservation.reference }}</strong></td><td>{{ reservation.customer.get_full_name|default:reservation.customer.email }}</td><td>{{ reservation.visit_date }}</td><td>{{ reservation.seat.code|default:"Unassigned" }}</td><td><span class="badge badge--neutral">{{ reservation.get_status_display }}</span></td><td>{{ reservation.get_payment_status_display }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state">There are no upcoming reservations.</div>{% endif %}
+</section>
+{% endblock %}

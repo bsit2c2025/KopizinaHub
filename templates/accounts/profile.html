@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My profile · Kopizina{% endblock %}
+{% block content %}
+<div class="container section">
+  <header class="page-heading"><div><p class="eyebrow">Member space</p><h1>Welcome, {{ user.first_name|default:user.email }}</h1><p>Your profile, reservations, access visits, and loyalty activity.</p></div><div class="cluster"><a class="btn btn--surface" href="{% url 'profile_edit' %}">Edit profile</a><a class="btn btn--primary" href="{% url 'reservations:create' %}">Reserve a desk</a></div></header>
+  <div class="stat-grid">
+    <div class="stat-card"><span>Flexible visits remaining</span><strong>{{ pass_wallet.visits_remaining }}</strong></div>
+    <div class="stat-card"><span>Loyalty points</span><strong>{{ loyalty_account.points_balance }}</strong></div>
+    <div class="stat-card"><span>My reservations</span><strong>{{ reservation_count }}</strong></div>
+  </div>
+  <div class="dashboard-grid">
+    <section class="card"><div class="split"><h2>My reservations</h2><a href="{% url 'reservations:list' %}">View all</a></div>
+      {% if reservations %}<div class="stack">{% for reservation in reservations %}<div class="auth-required"><div class="split"><strong class="tabular">{{ reservation.reference }}</strong><span class="badge badge--neutral">{{ reservation.get_status_display }}</span></div><p style="margin:.4rem 0">{{ reservation.visit_date }} · {{ reservation.get_pass_type_display }} · {{ reservation.seat|default:"Seat assigned by floor manager" }}</p><small class="muted">{{ reservation.get_payment_status_display }} · ₱{{ reservation.amount }}</small></div>{% endfor %}</div>
+      {% else %}<div class="empty-state">Your reservations will appear here. <a href="{% url 'reservations:create' %}">Plan your first visit</a>.</div>{% endif %}
+    </section>
+    <div class="stack">
+      <section class="card"><div class="split"><h2>Flexible pass activity</h2><img src="{% static 'img/loyalty-card_kopizina.jpg' %}" alt="" width="58" height="58" style="object-fit:cover;border-radius:8px"></div>
+        {% if pass_transactions %}<ul class="ledger-list">{% for event in pass_transactions %}<li><span>{{ event.reason }}<small class="muted" style="display:block">{{ event.created_at|date:"M j, Y" }}</small></span><strong>{% if event.delta > 0 %}+{% endif %}{{ event.delta }}</strong></li>{% endfor %}</ul>{% else %}<p class="muted">When a pass is issued or used, its history will show here.</p>{% endif %}
+      </section>
+      <section class="card"><h2>Loyalty activity</h2>{% if loyalty_transactions %}<ul class="ledger-list">{% for event in loyalty_transactions %}<li><span>{{ event.reason }}<small class="muted" style="display:block">{{ event.created_at|date:"M j, Y" }}</small></span><strong>{% if event.delta > 0 %}+{% endif %}{{ event.delta }} pts</strong></li>{% endfor %}</ul>{% else %}<p class="muted">Loyalty points and redemptions will appear here as staff record them.</p>{% endif %}</section>
+      <section class="card card--flat"><h2>Account security</h2><a href="{% url 'accounts:password_change' %}">Change my password</a></section>
+    </div>
+  </div>
+</div>
+{% endblock %}

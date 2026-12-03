@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Employees · Staff · Kopizina{% endblock %}
+{% block content %}
+<div class="container staff-shell">{% include "operations/_sidebar.html" %}<section class="staff-content">
+  <header class="page-heading"><div><p class="eyebrow">Team operations</p><h1>Employees</h1><p>Staff accounts and roles are managed in the administrator workspace.</p></div><div class="cluster"><a class="btn btn--surface" href="{% url 'operations:reports' %}">Attendance report</a>{% if user.is_superuser %}<a class="btn btn--primary" href="{% url 'administration:employees' %}">Manage staff accounts</a>{% endif %}</div></header>
+  <section class="card card--flat"><form class="filter-bar" method="get"><div class="form-field"><label for="q">Search team</label><input id="q" name="q" type="search" value="{{ q }}" placeholder="Name, email, role, employee code"></div><button class="btn btn--surface" type="submit">Search</button><a class="btn btn--surface" href="{% url 'operations:employees' %}">Clear</a></form>
+    {% if employees %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Employee</th><th>Code</th><th>Role</th><th>Job title</th><th>Hired</th></tr></thead><tbody>{% for employee in employees %}<tr><td>{{ employee.get_full_name|default:employee.email }}<small class="muted" style="display:block">{{ employee.email }}</small></td><td class="tabular">{{ employee.staff_profile.employee_code }}</td><td>{{ employee.get_role_display }}</td><td>{{ employee.staff_profile.job_title }}</td><td>{{ employee.staff_profile.hired_on }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state">No active staff accounts found.</div>{% endif %}
+  </section>
+</section></div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "administration/base.html" %}
+{% block admin_title %}Employees{% endblock %}
+{% block admin_content %}
+<header class="page-heading"><div><p class="eyebrow">Team management</p><h1>Employees</h1><p>Create staff accounts and assign staff or floor-manager roles.</p></div><a class="btn btn--primary" href="{% url 'administration:employee_create' %}">Create staff account</a></header>
+<section class="card card--flat">
+  <form class="filter-bar" method="get">
+    <div class="form-field"><label for="q">Search employees</label><input id="q" name="q" type="search" value="{{ q }}" placeholder="Name, email, employee code, job title"></div>
+    <div class="form-field"><label for="state">Account status</label><select id="state" name="state"><option value="active"{% if state == "active" %} selected{% endif %}>Active</option><option value="inactive"{% if state == "inactive" %} selected{% endif %}>Inactive</option><option value="all"{% if state == "all" %} selected{% endif %}>All accounts</option></select></div>
+    <button class="btn btn--surface" type="submit">Filter</button><a class="btn btn--surface" href="{% url 'administration:employees' %}">Clear</a>
+  </form>
+  {% if employees %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Employee</th><th>Code</th><th>Role</th><th>Job title</th><th>Hired</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    {% for employee in employees %}<tr>
+      <td>{{ employee.get_full_name|default:"—" }}<small class="muted" style="display:block">{{ employee.email }}</small></td><td class="tabular">{{ employee.staff_profile.employee_code }}</td><td>{{ employee.get_role_display }}</td><td>{{ employee.staff_profile.job_title }}</td><td>{{ employee.staff_profile.hired_on }}</td>
+      <td>{% if employee.is_active %}<span class="badge badge--success">Active</span>{% else %}<span class="badge badge--neutral">Inactive</span>{% endif %}</td>
+      <td><div class="admin-actions"><a class="btn btn--surface btn--sm" href="{% url 'administration:employee_edit' employee.pk %}">Edit</a>{% if employee.is_active %}<form class="admin-inline-form" method="post" action="{% url 'administration:employee_deactivate' employee.pk %}">{% csrf_token %}<button class="btn btn--danger btn--sm" type="submit">Deactivate</button></form>{% endif %}</div></td>
+    </tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state">No employee accounts match this search.</div>{% endif %}
+  {% include "administration/_pagination.html" with page_obj=employees q=q state=state %}
+</section>
+{% endblock %}

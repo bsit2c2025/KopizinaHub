@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kopizina — Coworking Space & Café | Lucena City</title>
+  <!-- Google Fonts matching DESIGN.md -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,700;9..144,800&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN SYSTEM TOKENS (CSS CUSTOM PROPERTIES)
+       ========================================================================== */
+    :root {
+      /* Light Mode: Morning Brew & Daylight Studio */
+      --bg-canvas: #FAF4EC;
+      --bg-card: #FFFDF9;
+      --bg-secondary: #F2E7D8;
+      --color-primary: #385A43;
+      --color-primary-hover: #2B4634;
+      --color-primary-fg: #FAF4EC;
+      --color-secondary: #F5C84B;
+      --color-secondary-hover: #E0B234;
+      --color-secondary-fg: #4A2511;
+      --color-sage-muted: #7D9B7E;
+      --text-primary: #4A2511;
+      --text-muted: #7A5843;
+      --border-color: #4A2511;
+      --border-subtle: #DFD2C0;
+      --shadow-hard: #4A2511;
+
+      /* Semantic Colors */
+      --status-success: #385A43;
+      --status-warning: #D99B26;
+      --status-error: #B83A2D;
+
+      /* Typography */
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-script: 'Caveat', cursive;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* Shapes & Shadows */
+      --radius-sm: 6px;
+      --radius-btn: 8px;
+      --radius-card: 12px;
+      --radius-lg: 18px;
+      --radius-pill: 9999px;
+
+      --shadow-btn: 3px 3px 0px var(--shadow-hard);
+      --shadow-card: 4px 4px 0px var(--shadow-hard);
+    }
+
+    [data-theme="dark"] {
+      /* Dark Mode: Late-Night Study Lamp */
+      --bg-canvas: #1E120B;
+      --bg-card: #2B1A10;
+      --bg-secondary: #382316;
+      --color-primary: #528261;
+      --color-primary-hover: #649974;
+      --color-primary-fg: #FAF4EC;
+      --color-secondary: #F5C84B;
+      --color-secondary-hover: #FFD666;
+      --color-secondary-fg: #1E120B;
+      --color-sage-muted: #385A43;
+      --text-primary: #FAF4EC;
+      --text-muted: #CBB6A4;
+      --border-color: #6E4A35;
+      --border-subtle: #4A3222;
+      --shadow-hard: #0F0804;
+
+      --status-success: #528261;
+      --status-warning: #F5C84B;
+      --status-error: #E06C5E;
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE STYLES
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.55;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    img, svg {
+      display: block;
+      max-width: 100%;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .script-text {
+      font-family: var(--font-script);
+      font-weight: 700;
+    }
+
+    .display-serif {
+      font-family: var(--font-display);
+      font-weight: 800;
+      line-height: 1.12;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* ==========================================================================
+       3. NEO-TACTILE PRIMITIVES (BUTTONS, CARDS, BADGES, FORMS)
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.25rem;
+      font-weight: 700;
+      font-size: 0.925rem;
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-btn);
+      box-shadow: var(--shadow-btn);
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 2px 2px 0px var(--shadow-hard);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: none;
+    }
+
+    .btn:focus-visible {
+      outline: 3px solid var(--color-secondary);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn--primary {
+      background-color: var(--color-primary);
+      color: var(--color-primary-fg);
+    }
+
+    .btn--primary:hover:not(:disabled) {
+      background-color: var(--color-primary-hover);
+    }
+
+    .btn--secondary {
+      background-color: var(--color-secondary);
+      color: var(--color-secondary-fg);
+    }
+
+    .btn--secondary:hover:not(:disabled) {
+      background-color: var(--color-secondary-hover);
+    }
+
+    .btn--surface {
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .btn--surface:hover:not(:disabled) {
+      background-color: var(--bg-secondary);
+    }
+
+    .btn--sm {
+      padding: 0.4rem 0.85rem;
+      font-size: 0.8125rem;
+      box-shadow: 2px 2px 0px var(--shadow-hard);
+    }
+
+    .btn--lg {
+      padding: 0.85rem 1.75rem;
+      font-size: 1.05rem;
+    }
+
+    /* Tactile Card */
+    .card {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 1.5rem;
+    }
+
+    /* Perforated Voucher / Ticket Card */
+    .ticket-card {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ticket-divider {
+      position: relative;
+      border-top: 2px dashed var(--border-color);
+      margin: 1rem 0;
+    }
+
+    .ticket-divider::before,
+    .ticket-divider::after {
+      content: '';
+      position: absolute;
+      top: -11px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background-color: var(--bg-canvas);
+      border: 2px solid var(--border-color);
+    }
+
+    .ticket-divider::before { left: -27px; }
+    .ticket-divider::after { right: -27px; }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1.5px solid var(--border-color);
+    }
+
+    .badge--open {
+      background-color: var(--color-primary);
+      color: var(--color-primary-fg);
+    }
+
+    .badge--promo {
+      background-color: var(--color-secondary);
+      color: #4A2511;
+    }
+
+    .badge--closed {
+      background-color: var(--status-error);
+      color: #FAF4EC;
+    }
+
+    .badge--neutral {
+      background-color: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+
+    /* Form Controls */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-label {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .form-control {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.6rem 0.9rem;
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-btn);
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      transition: box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .form-control:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--color-secondary);
+    }
+
+    .form-control.is-invalid {
+      border-color: var(--status-error);
+    }
+
+    .error-msg {
+      color: var(--status-error);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: none;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    /* ==========================================================================
+       4. TOP NAVIGATION HEADER
+       ========================================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background-color: var(--bg-canvas);
+      border-bottom: 2px solid var(--border-color);
+      padding: 0.75rem 0;
+    }
+
+    .navbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      background: transparent;
+      border: 2px solid transparent;
+      border-radius: var(--radius-btn);
+      padding: 0.45rem 0.85rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: var(--text-primary);
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background-color: var(--bg-secondary);
+    }
+
+    .nav-link.active {
+      background-color: var(--color-secondary);
+      color: #4A2511;
+      border-color: var(--border-color);
+      box-shadow: 2px 2px 0px var(--shadow-hard);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .theme-toggle {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-btn);
+      border: 2px solid var(--border-color);
+      background-color: var(--bg-card);
+      box-shadow: 2px 2px 0px var(--shadow-hard);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+
+    .theme-toggle:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    /* ==========================================================================
+       5. SPA VIEW CONTAINERS
+       ========================================================================== */
+    .view-section {
+      display: none;
+      padding: 2.25rem 0 4rem;
+      flex: 1;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       6. LANDING PAGE STYLES
+       ========================================================================== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 2rem;
+      align-items: stretch;
+      margin-bottom: 3.5rem;
+    }
+
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.25rem;
+    }
+
+    .location-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background-color: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-pill);
+      padding: 0.4rem 1rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      width: fit-content;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 4.2vw, 3.35rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-title span {
+      color: var(--color-primary);
+      text-decoration: underline;
+      text-decoration-color: var(--color-secondary);
+      text-decoration-thickness: 5px;
+      text-underline-offset: 4px;
+    }
+
+    .hero-poster {
+      background-color: var(--color-secondary);
+      color: #4A2511;
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: 6px 6px 0px var(--shadow-hard);
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      position: relative;
+    }
+
+    .poster-12 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin: 0.75rem 0;
+    }
+
+    .num-1 {
+      background-color: #4A2511;
+      color: #FAF4EC;
+      font-weight: 800;
+      font-size: 1.15rem;
+      line-height: 1.15;
+      padding: 0.75rem 0.85rem;
+      border-radius: 6px;
+      box-shadow: 4px 4px 0px rgba(74, 37, 17, 0.35);
+      letter-spacing: 0.12em;
+    }
+
+    .num-2 {
+      background-color: #385A43;
+      color: #FAF4EC;
+      font-weight: 800;
+      font-size: 2.35rem;
+      padding: 0.9rem 1.35rem;
+      border-radius: 14px 40px 10px 10px;
+      box-shadow: 4px 4px 0px rgba(74, 37, 17, 0.35);
+      letter-spacing: 0.04em;
+    }
+
+    /* Passes Grid */
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+      flex-wrap: wrap;
+    }
+
+    .passes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 3.5rem;
+    }
+
+    .pass-card-top {
+      padding: 1.25rem 1.25rem 0.5rem;
+    }
+
+    .pass-card-body {
+      padding: 0.5rem 1.25rem 1.35rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.65rem;
+      margin: 0.75rem 0;
+    }
+
+    .price-now {
+      font-family: var(--font-mono);
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--color-primary);
+    }
+
+    .price-old {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .perk-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin: 0.75rem 0 1.25rem;
+      font-size: 0.9rem;
+    }
+
+    .perk-list li::before {
+      content: '✦ ';
+      color: var(--color-primary);
+      font-weight: 800;
+    }
+
+    /* Schedule Advisory Strip (Inspired by Image 3) */
+    .schedule-board {
+      background-color: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 2rem;
+    }
+
+    .schedule-rows {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+
+    .schedule-strip {
+      display: flex;
+      align-items: stretch;
+      background-color: #7D9B7E;
+      color: #FAF4EC;
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      box-shadow: 3px 3px 0px var(--shadow-hard);
+    }
+
+    .schedule-strip.is-closed {
+      background-color: #6B856C;
+    }
+
+    .schedule-date-box {
+      background-color: #FFFDF9;
+      color: #4A2511;
+      padding: 0.75rem 1rem;
+      min-width: 92px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-right: 2px solid var(--border-color);
+      text-align: center;
+    }
+
+    .schedule-info {
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* ==========================================================================
+       7. AUTH (LOGIN / CREATE ACCOUNT) SPLIT VIEW
+       ========================================================================== */
+    .auth-shell {
+      max-width: 960px;
+      margin: 0.5rem auto;
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: 6px 6px 0px var(--shadow-hard);
+      overflow: hidden;
+      background-color: var(--bg-card);
+    }
+
+    .auth-brand-panel {
+      background-color: #385A43;
+      color: #FAF4EC;
+      padding: 2.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 2px solid var(--border-color);
+    }
+
+    .auth-form-panel {
+      padding: 2.5rem 2.25rem;
+    }
+
+    .tab-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background-color: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-btn);
+      padding: 4px;
+      margin-bottom: 1.5rem;
+    }
+
+    .tab-btn {
+      padding: 0.55rem;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background-color: var(--color-secondary);
+      color: #4A2511;
+      box-shadow: 2px 2px 0px var(--shadow-hard);
+    }
+
+    .demo-bar {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 2px dashed var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    /* ==========================================================================
+       8. RESERVATION PAGE & INTERACTIVE FLOOR PLAN
+       ========================================================================== */
+    .reserve-layout {
+      display: grid;
+      grid-template-columns: 1.45fr 0.85fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    .step-card {
+      margin-bottom: 1.5rem;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background-color: var(--color-secondary);
+      color: #4A2511;
+      font-weight: 800;
+      font-size: 0.85rem;
+      border: 2px solid var(--border-color);
+      margin-right: 0.5rem;
+    }
+
+    .pass-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.85rem;
+      margin-top: 1rem;
+    }
+
+    .pass-option {
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-card);
+      padding: 1rem;
+      background-color: var(--bg-canvas);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .pass-option.selected {
+      background-color: var(--color-secondary);
+      color: #4A2511;
+      box-shadow: 3px 3px 0px var(--shadow-hard);
+      transform: translate(-1px, -1px);
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    /* Floor Plan */
+    .floorplan-box {
+      background-color: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-card);
+      padding: 1.25rem;
+      margin-top: 1rem;
+    }
+
+    .floorplan-legend {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border-color);
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    .zone-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0.85rem 0 0.45rem;
+    }
+
+    .seat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+      gap: 0.6rem;
+    }
+
+    .seat-btn {
+      padding: 0.65rem 0.4rem;
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-btn);
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      box-shadow: 2px 2px 0px var(--shadow-hard);
+    }
+
+    .seat-btn.selected {
+      background-color: var(--color-primary);
+      color: var(--color-primary-fg);
+    }
+
+    .seat-btn.occupied {
+      background-color: var(--border-subtle);
+      color: var(--text-muted);
+      opacity: 0.6;
+      cursor: not-allowed;
+      box-shadow: none;
+      text-decoration: line-through;
+    }
+
+    .sticky-summary {
+      position: sticky;
+      top: 84px;
+    }
+
+    /* ==========================================================================
+       9. ADMIN DASHBOARD & ANALYTICS WORKSPACE
+       ========================================================================== */
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 1.75rem;
+      align-items: start;
+    }
+
+    .admin-sidebar {
+      background-color: #4A2511;
+      color: #FAF4EC;
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 1.25rem;
+      position: sticky;
+      top: 84px;
+    }
+
+    .admin-nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 0.7rem 0.9rem;
+      margin-bottom: 0.45rem;
+      background: transparent;
+      border: 2px solid transparent;
+      border-radius: var(--radius-btn);
+      color: #FAF4EC;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .admin-nav-btn:hover {
+      background-color: rgba(250, 244, 236, 0.1);
+    }
+
+    .admin-nav-btn.active {
+      background-color: var(--color-secondary);
+      color: #4A2511;
+      border-color: #1E120B;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.15rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .kpi-card {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 1.15rem;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin: 0.35rem 0;
+    }
+
+    /* Analytics Charts (Pure HTML/CSS/SVG) */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.65rem;
+      height: 190px;
+      padding-top: 1.5rem;
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .bar-fill {
+      width: 100%;
+      max-width: 44px;
+      background-color: var(--color-primary);
+      border: 2px solid var(--border-color);
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      transition: height 0.35s ease;
+      position: relative;
+    }
+
+    .bar-fill.highlight {
+      background-color: var(--color-secondary);
+    }
+
+    .bar-val {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .bar-day {
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .heatmap-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .heatmap-track {
+      flex: 1;
+      height: 18px;
+      background-color: var(--bg-secondary);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .heatmap-fill {
+      height: 100%;
+      background-color: var(--color-primary);
+      transition: width 0.35s ease;
+    }
+
+    /* Data Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-card);
+      background-color: var(--bg-card);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    .data-table th {
+      background-color: var(--bg-secondary);
+      padding: 0.85rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    .data-table td {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    .data-table tr:hover td {
+      background-color: rgba(125, 155, 126, 0.12);
+    }
+
+    /* ==========================================================================
+       10. NATIVE DIALOG MODAL & TOAST NOTIFICATION
+       ========================================================================== */
+    dialog.kpz-modal {
+      margin: auto;
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: 8px 8px 0px var(--shadow-hard);
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      max-width: 460px;
+      width: 92%;
+      padding: 0;
+    }
+
+    dialog.kpz-modal::backdrop {
+      background: rgba(30, 18, 11, 0.65);
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 100;
+      background-color: #4A2511;
+      color: #FAF4EC;
+      border: 2px solid var(--color-secondary);
+      border-radius: var(--radius-card);
+      box-shadow: 4px 4px 0px #0F0804;
+      padding: 0.85rem 1.25rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: none;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .toast-banner.show {
+      display: flex;
+    }
+
+    /* Footer */
+    footer.site-footer {
+      border-top: 2px solid var(--border-color);
+      background-color: var(--bg-secondary);
+      padding: 2rem 0;
+      margin-top: auto;
+      font-size: 0.88rem;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 920px) {
+      .hero-grid,
+      .auth-shell,
+      .reserve-layout,
+      .admin-shell,
+      .analytics-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .auth-brand-panel {
+        border-right: none;
+        border-bottom: 2px solid var(--border-color);
+      }
+
+      .admin-sidebar,
+      .sticky-summary {
+        position: static;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .form-row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       TOP STICKY HEADER WITH CUSTOM KOPIZINA LOGO SVG
+       ======================================================================== -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <!-- Kopizina Custom Brand Wordmark SVG (Coffee bean 'o' + Desk Lamp 'i') -->
+      <button type="button" class="brand-logo" onclick="navigate('landing')" aria-label="Kopizina Home">
+        <svg width="164" height="44" viewBox="0 0 220 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- 'k' -->
+          <text x="6" y="45" fill="currentColor" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="38">k</text>
+          <!-- Coffee bean 'o' -->
+          <g transform="translate(36, 21)">
+            <ellipse cx="13" cy="13" rx="13" ry="10" transform="rotate(-28 13 13)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+            <path d="M5 19C10 14 16 12 21 7" stroke="#FAF4EC" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M4 11C6 7 11 5 15 6" fill="#F5C84B"/>
+          </g>
+          <!-- 'piz' -->
+          <text x="66" y="45" fill="currentColor" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="38">piz</text>
+          <!-- Desk Lamp 'i' -->
+          <g transform="translate(132, 6)">
+            <rect x="2" y="37" width="14" height="3.5" rx="1.5" fill="currentColor"/>
+            <rect x="7.5" y="22" width="3.5" height="16" fill="currentColor"/>
+            <circle cx="9.2" cy="21" r="2.8" fill="#F5C84B" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="9.2" y1="21" x2="18" y2="9" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M16 6L26 11L22 18L13 13Z" fill="currentColor"/>
+            <ellipse cx="24" cy="14.5" rx="2.5" ry="4" transform="rotate(28 24 14.5)" fill="#F5C84B"/>
+          </g>
+          <!-- 'na' -->
+          <text x="158" y="45" fill="currentColor" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="38">na</text>
+        </svg>
+      </button>
+
+      <!-- Primary SPA Navigation -->
+      <nav class="nav-links" aria-label="Main Navigation">
+        <button type="button" class="nav-link active" data-nav="landing" onclick="navigate('landing')">Spaces &amp; Passes</button>
+        <button type="button" class="nav-link" data-nav="reserve" onclick="navigate('reserve')">Reserve a Desk</button>
+        <button type="button" class="nav-link" data-nav="admin" onclick="navigate('admin')">Admin &amp; Analytics</button>
+      </nav>
+
+      <!-- Utility & Auth Actions -->
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light / Dark Mode" aria-label="Toggle color theme">
+          🌙
+        </button>
+        <span id="userBadgePill" class="badge badge--neutral" style="display:none;"></span>
+        <button type="button" class="btn btn--surface btn--sm" id="authNavBtn" onclick="navigate('auth')">Sign In</button>
+        <button type="button" class="btn btn--primary btn--sm" onclick="navigate('reserve')">Book Now</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       VIEW 1: LANDING PAGE (#landing)
+       ======================================================================== -->
+  <main id="view-landing" class="view-section active">
+    <div class="container">
+      <!-- Hero Section -->
+      <section class="hero-grid">
+        <div class="hero-copy">
+          <div class="location-pill">
+            <span>📍</span>
+            <span>3rd Floor Leonida Bldg., Maharlika Hwy, Brgy. Ibabang Dupay, Lucena City</span>
+          </div>
+
+          <h1 class="hero-title">
+            Sometimes productivity begins with simply <span>deciding to stay.</span>
+          </h1>
+
+          <p style="font-size: 1.08rem; color: var(--text-muted); max-width: 56ch;">
+            High-speed fiber Wi-Fi, ergonomic study cubicles with personal desk lamps, power outlets at every seat, and freshly brewed specialty coffee—right across from MMG / CEFI.
+          </p>
+
+          <div style="display: flex; gap: 0.85rem; flex-wrap: wrap; margin-top: 0.25rem;">
+            <button type="button" class="btn btn--primary btn--lg" onclick="navigate('reserve')">
+              Reserve Your Seat →
+            </button>
+            <button type="button" class="btn btn--secondary btn--lg" onclick="selectPassAndGo('flex7')">
+              Claim 7-Day Flex Pack (₱1,499)
+            </button>
+          </div>
+
+          <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; margin-top: 0.5rem; font-size: 0.88rem; font-weight: 700;">
+            <span>⚡ 300 Mbps Dual-ISP Fiber</span>
+            <span>☕ Free Brewed Coffee on All-Day Passes</span>
+            <span>🔌 Individual Outlets &amp; Task Lamps</span>
+          </div>
+        </div>
+
+        <!-- Neo-Tactile Promo Poster Graphic ('12 PAYS STAY ...everyday, yay!') -->
+        <aside class="hero-poster" aria-label="Kopizina 12 Promo Poster">
+          <span class="badge badge--open">Limited 2026 Coworking Promo</span>
+
+          <div class="poster-12">
+            <div class="num-1">P<br>A<br>Y<br>S</div>
+            <div class="num-2">2<br><span style="font-size:1.15rem; letter-spacing:0.08em;">STAY</span></div>
+          </div>
+
+          <div>
+            <p class="script-text" style="font-size: 2rem; color: #9C6715; line-height: 1;">...everyday, yay!</p>
+            <p style="font-size: 0.82rem; font-weight: 700; margin-top: 0.35rem;">
+              Bring a study buddy or coworking partner • Promo runs until Dec 31, 2026
+            </p>
+          </div>
+
+          <div style="margin-top: 1rem; padding-top: 0.75rem; border-top: 2px dashed #4A2511; width: 100%;">
+            <span class="display-serif" style="font-size: 1.25rem;">kopizina</span>
+            <span class="script-text" style="display:block; font-size: 1.15rem;">a coworking space</span>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Passes & Promos Showcase -->
+      <section>
+        <div class="section-header">
+          <div>
+            <span class="badge badge--promo" style="margin-bottom: 0.5rem;">Coworking &amp; Café Rates</span>
+            <h2 class="display-serif" style="font-size: 2rem;">Flexible Passes Built for Deep Focus</h2>
+          </div>
+          <p class="script-text" style="font-size: 1.55rem; color: var(--color-primary);">
+            Pick a pass to auto-fill your seat reservation ↓
+          </p>
+        </div>
+
+        <div class="passes-grid">
+          <!-- Pass 1: Flexible All-Day Pass -->
+          <article class="ticket-card">
+            <div class="pass-card-top">
+              <span class="badge badge--open">Most Popular</span>
+              <h3 class="display-serif" style="font-size: 1.35rem; margin-top: 0.65rem;">Flexible All-Day Pass</h3>
+              <div class="price-row">
+                <span class="price-now">₱350</span>
+                <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">/ full day (8AM–9PM)</span>
+              </div>
+            </div>
+            <div class="ticket-divider"></div>
+            <div class="pass-card-body">
+              <ul class="perk-list">
+                <li>Unlimited entry &amp; re-entry for the whole day</li>
+                <li>1 complimentary brewed coffee or iced tea</li>
+                <li>Dedicated outlet, task lamp &amp; 300 Mbps Wi-Fi</li>
+              </ul>
+              <button type="button" class="btn btn--primary" style="width:100%;" onclick="selectPassAndGo('allday')">
+                Book All-Day Pass
+              </button>
+            </div>
+          </article>
+
+          <!-- Pass 2: 7 Days in 1 Month Voucher Pack -->
+          <article class="ticket-card" style="border-width: 2.5px;">
+            <div class="pass-card-top" style="background-color: var(--color-secondary); color: #4A2511;">
+              <span class="badge badge--open">Save ₱951 • Best Value</span>
+              <h3 class="display-serif" style="font-size: 1.35rem; margin-top: 0.65rem;">7 Days in 1 Month Pack</h3>
+              <div class="price-row">
+                <span class="price-now" style="color: #4A2511;">₱1,499</span>
+                <span class="price-old" style="color: #6E4A35;">₱2,450</span>
+              </div>
+            </div>
+            <div class="ticket-divider"></div>
+            <div class="pass-card-body">
+              <ul class="perk-list">
+                <li>7 stamped Flexible All-Day Access vouchers</li>
+                <li>Redeemable any day within 30 days</li>
+                <li>Includes 1 free drink per voucher visit</li>
+              </ul>
+              <button type="button" class="btn btn--secondary" style="width:100%;" onclick="selectPassAndGo('flex7')">
+                Reserve with 7-Day Pack
+              </button>
+            </div>
+          </article>
+
+          <!-- Pass 3: Fri & Sat B1G1 Coffee + Study -->
+          <article class="ticket-card">
+            <div class="pass-card-top">
+              <span class="badge badge--promo">Fridays &amp; Saturdays</span>
+              <h3 class="display-serif" style="font-size: 1.35rem; margin-top: 0.65rem;">B1G1 Coffee + Half-Day</h3>
+              <div class="price-row">
+                <span class="price-now">₱220</span>
+                <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">/ 5-hour study block</span>
+              </div>
+            </div>
+            <div class="ticket-divider"></div>
+            <div class="pass-card-body">
+              <ul class="perk-list">
+                <li>Buy 1 Get 1 Free handcrafted coffee (9AM–9PM)</li>
+                <li>5 hours reserved cubicle or window booth</li>
+                <li>Ideal for weekend board exam &amp; thesis prep</li>
+              </ul>
+              <button type="button" class="btn btn--primary" style="width:100%;" onclick="selectPassAndGo('halfday')">
+                Claim Weekend Study Slot
+              </button>
+            </div>
+          </article>
+
+          <!-- Pass 4: Virtual Office Address Plan -->
+          <article class="ticket-card">
+            <div class="pass-card-top">
+              <span class="badge badge--neutral">For Freelancers &amp; SMEs</span>
+              <h3 class="display-serif" style="font-size: 1.35rem; margin-top: 0.65rem;">Virtual Office Address</h3>
+              <div class="price-row">
+                <span class="price-now">₱1,200</span>
+                <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">/ month</span>
+              </div>
+            </div>
+            <div class="ticket-divider"></div>
+            <div class="pass-card-body">
+              <ul class="perk-list">
+                <li>Official Lucena City business &amp; DTI/BIR address</li>
+                <li>Mail &amp; parcel receiving with SMS alerts</li>
+                <li>Includes 2 complimentary All-Day coworking passes</li>
+              </ul>
+              <button type="button" class="btn btn--surface" style="width:100%;" onclick="selectPassAndGo('virtual')">
+                Apply for Virtual Office
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Operating Hours & Schedule Advisory (Matching Image 3) -->
+      <section class="schedule-board">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+          <div>
+            <h2 class="display-serif" style="font-size: 1.65rem;">Weekly Schedule Advisory</h2>
+            <p style="color: var(--text-muted); font-size: 0.92rem;">Standard operating hours at 3rd Floor Leonida Building, Lucena City</p>
+          </div>
+          <span class="badge badge--open">● Open Today Until 9:00 PM</span>
+        </div>
+
+        <div class="schedule-rows">
+          <div class="schedule-strip">
+            <div class="schedule-date-box">
+              <span style="font-size:0.72rem; font-weight:800; color:#C48A28;">MON – THU</span>
+              <strong style="font-size:1.35rem; line-height:1.1;">REG</strong>
+              <span style="font-size:0.68rem; font-weight:700;">WEEKDAYS</span>
+            </div>
+            <div class="schedule-info">
+              <strong style="color:#F5C84B; font-size:1.05rem;">OPEN</strong>
+              <span class="tabular" style="font-size:0.86rem; font-weight:700;">🕒 08:00 AM – 09:00 PM</span>
+            </div>
+          </div>
+
+          <div class="schedule-strip">
+            <div class="schedule-date-box">
+              <span style="font-size:0.72rem; font-weight:800; color:#C48A28;">FRI – SAT</span>
+              <strong style="font-size:1.35rem; line-height:1.1;">B1G1</strong>
+              <span style="font-size:0.68rem; font-weight:700;">COFFEE DAYS</span>
+            </div>
+            <div class="schedule-info">
+              <strong style="color:#F5C84B; font-size:1.05rem;">OPEN + PROMO</strong>
+              <span class="tabular" style="font-size:0.86rem; font-weight:700;">🕒 08:00 AM – 09:00 PM</span>
+            </div>
+          </div>
+
+          <div class="schedule-strip is-closed">
+            <div class="schedule-date-box">
+              <span style="font-size:0.72rem; font-weight:800; color:#B83A2D;">EVERY</span>
+              <strong style="font-size:1.35rem; line-height:1.1;">SUN</strong>
+              <span style="font-size:0.68rem; font-weight:700;">REST DAY</span>
+            </div>
+            <div class="schedule-info">
+              <strong style="color:#4A2511; font-size:1.15rem; font-weight:800;">CLOSED</strong>
+              <span style="font-size:0.82rem; font-weight:600;">Private events by appointment</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       VIEW 2: SIGN IN & CREATE ACCOUNT PAGE (#auth)
+       ======================================================================== -->
+  <section id="view-auth" class="view-section">
+    <div class="container">
+      <div class="auth-shell">
+        <!-- Left Branded Panel -->
+        <div class="auth-brand-panel">
+          <div>
+            <span class="badge badge--promo" style="margin-bottom: 1.25rem;">Kopizina Member Portal</span>
+            <h2 class="display-serif" style="font-size: 2rem; margin-bottom: 0.75rem;">
+              Your favorite corner desk is waiting.
+            </h2>
+            <p style="opacity: 0.9; font-size: 0.95rem;">
+              Manage your 7-Day Flex Vouchers, track coffee bar rewards, and reserve window booths in seconds.
+            </p>
+          </div>
+
+          <!-- Warm Desk Lamp SVG Illustration -->
+          <div style="margin: 1.75rem auto; text-align: center;">
+            <svg width="130" height="130" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="70" cy="70" r="62" fill="#2B4634" stroke="#F5C84B" stroke-width="2.5"/>
+              <path d="M84 48L108 98H48L72 48H84Z" fill="#F5C84B" fill-opacity="0.22"/>
+              <rect x="34" y="102" width="44" height="7" rx="3.5" fill="#FAF4EC"/>
+              <line x1="56" y1="102" x2="46" y2="68" stroke="#FAF4EC" stroke-width="5" stroke-linecap="round"/>
+              <line x1="46" y1="68" x2="74" y2="44" stroke="#FAF4EC" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="46" cy="68" r="5" fill="#F5C84B"/>
+              <path d="M70 36L92 48L84 62L62 50Z" fill="#4A2511" stroke="#FAF4EC" stroke-width="2"/>
+              <ellipse cx="88" cy="55" rx="4" ry="7" transform="rotate(28 88 55)" fill="#F5C84B"/>
+            </svg>
+            <p class="script-text" style="font-size: 1.55rem; color: #F5C84B; margin-top: 0.5rem;">
+              "Stay focused, stay caffeinated."
+            </p>
+          </div>
+
+          <ul style="list-style: none; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.45rem;">
+            <li>✓ Digital QR voucher wallet for 7-Day Flex Packs</li>
+            <li>✓ Instant seat lock with zero walk-in wait</li>
+            <li>✓ Staff &amp; Admin access for live floor operations</li>
+          </ul>
+        </div>
+
+        <!-- Right Interactive Form Panel -->
+        <div class="auth-form-panel">
+          <div class="tab-switcher" role="tablist">
+            <button type="button" class="tab-btn active" id="tabSignIn" onclick="switchAuthTab('signin')">Sign In</button>
+            <button type="button" class="tab-btn" id="tabRegister" onclick="switchAuthTab('register')">Create Account</button>
+          </div>
+
+          <form id="authForm" novalidate onsubmit="handleAuthSubmit(event)">
+            <div class="form-group" id="fullNameGroup" style="display: none;">
+              <label class="form-label" for="authName">Full Name</label>
+              <input class="form-control" type="text" id="authName" placeholder="e.g., Clarissa Mendoza" />
+              <span class="error-msg" id="errName">Please enter your full name.</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="authEmail">Email Address</label>
+              <input class="form-control" type="email" id="authEmail" placeholder="you@example.com" required />
+              <span class="error-msg" id="errEmail">Please enter a valid email address.</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="authPassword">Password</label>
+              <input class="form-control" type="password" id="authPassword" placeholder="Minimum 6 characters" required />
+              <span class="error-msg" id="errPassword">Password must be at least 6 characters.</span>
+            </div>
+
+            <div class="form-group" id="roleGroup" style="display: none;">
+              <label class="form-label" for="authRole">Account Type</label>
+              <select class="form-control" id="authRole">
+                <option value="member">Coworking Member / Student</option>
+                <option value="admin">Kopizina Barista / Floor Admin</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn btn--primary" style="width: 100%; margin-top: 0.5rem;" id="authSubmitBtn">
+              Sign In to Kopizina
+            </button>
+          </form>
+
+          <!-- One-Click Demo Quick-Fill Buttons -->
+          <div class="demo-bar">
+            <span style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); width: 100%;">
+              QUICK DEMO AUTO-FILL:
+            </span>
+            <button type="button" class="btn btn--surface btn--sm" onclick="fillDemoAuth('member')">
+              Fill Member Demo
+            </button>
+            <button type="button" class="btn btn--secondary btn--sm" onclick="fillDemoAuth('admin')">
+              Fill Admin Demo
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       VIEW 3: ONLINE RESERVATION & FLOOR PLAN PAGE (#reserve)
+       ======================================================================== -->
+  <section id="view-reserve" class="view-section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="badge badge--open" style="margin-bottom: 0.4rem;">Real-Time Seat Availability</span>
+          <h1 class="display-serif" style="font-size: 2.15rem;">Reserve Your Coworking Desk</h1>
+        </div>
+        <span class="tabular" style="font-size: 0.88rem; font-weight: 700; color: var(--text-muted);">
+          3rd Floor Leonida Bldg., Lucena City
+        </span>
+      </div>
+
+      <div class="reserve-layout">
+        <!-- Left Column: 3-Step Interactive Configurator -->
+        <div>
+          <!-- STEP 1: Select Pass Type -->
+          <div class="card step-card">
+            <h2 style="font-size: 1.15rem; font-weight: 800;">
+              <span class="step-badge">1</span> Select Pass or Voucher Plan
+            </h2>
+            <div class="pass-selector-grid" id="passSelectorGrid">
+              <button type="button" class="pass-option selected" data-pass="allday" onclick="choosePass('allday')">
+                <strong style="display:block; font-size:0.98rem;">Flexible All-Day Pass</strong>
+                <span class="tabular" style="font-size:1.15rem; font-weight:700;">₱350</span>
+                <small style="display:block; opacity:0.85; margin-top:2px;">8AM–9PM + 1 Free Coffee</small>
+              </button>
+
+              <button type="button" class="pass-option" data-pass="flex7" onclick="choosePass('flex7')">
+                <strong style="display:block; font-size:0.98rem;">7 Days in 1 Month Pack</strong>
+                <span class="tabular" style="font-size:1.15rem; font-weight:700;">₱1,499</span>
+                <small style="display:block; opacity:0.85; margin-top:2px;">7 Vouchers (Save ₱951)</small>
+              </button>
+
+              <button type="button" class="pass-option" data-pass="halfday" onclick="choosePass('halfday')">
+                <strong style="display:block; font-size:0.98rem;">Half-Day Study Pass</strong>
+                <span class="tabular" style="font-size:1.15rem; font-weight:700;">₱220</span>
+                <small style="display:block; opacity:0.85; margin-top:2px;">5 Hours Focus Access</small>
+              </button>
+
+              <button type="button" class="pass-option" data-pass="virtual" onclick="choosePass('virtual')">
+                <strong style="display:block; font-size:0.98rem;">Virtual Office Plan</strong>
+                <span class="tabular" style="font-size:1.15rem; font-weight:700;">₱1,200</span>
+                <small style="display:block; opacity:0.85; margin-top:2px;">Business Address + 2 Days</small>
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 2: Date, Time Slot & Coffee Bar Add-on -->
+          <div class="card step-card">
+            <h2 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 1rem;">
+              <span class="step-badge">2</span> Date, Time Slot &amp; Café Bar Add-On
+            </h2>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="resGuestName">Guest Full Name</label>
+                <input class="form-control" type="text" id="resGuestName" value="Jeric Villanueva" oninput="updateSummary()" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="resDate">Visit Date (Fridays/Saturdays unlock B1G1!)</label>
+                <input class="form-control" type="date" id="resDate" onchange="updateSummary()" />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="resSlot">Time Block</label>
+                <select class="form-control" id="resSlot" onchange="updateSummary()">
+                  <option value="Full Day (08:00 AM – 09:00 PM)">Full Day (08:00 AM – 09:00 PM)</option>
+                  <option value="Morning Grind (08:00 AM – 01:00 PM)">Morning Grind (08:00 AM – 01:00 PM)</option>
+                  <option value="Afternoon Flow (01:00 PM – 06:00 PM)">Afternoon Flow (01:00 PM – 06:00 PM)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="resCoffee">Café Add-on (₱130 / cup)</label>
+                <select class="form-control" id="resCoffee" onchange="updateSummary()">
+                  <option value="0">None (Use pass complimentary drink)</option>
+                  <option value="1" selected>1x Spanish Latte (₱130)</option>
+                  <option value="2">2x Iced Americano / Latte (₱260)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="b1g1Banner" class="badge badge--promo" style="display:none; width:100%; justify-content:center; padding:0.5rem;">
+              🎉 Friday/Saturday Promo Active: Buy 1 Get 1 Free Café Drink Applied!
+            </div>
+          </div>
+
+          <!-- STEP 3: Interactive Visual Coworking Floor Plan -->
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+              <h2 style="font-size: 1.15rem; font-weight: 800;">
+                <span class="step-badge">3</span> Choose Your Seat on the Floor Plan
+              </h2>
+              <span class="tabular" style="font-size:0.82rem; font-weight:700;">Selected: <strong id="selectedSeatLabel">F2</strong></span>
+            </div>
+
+            <div class="floorplan-box">
+              <div class="floorplan-legend">
+                <span><i class="legend-dot" style="background: var(--bg-card);"></i>Available</span>
+                <span><i class="legend-dot" style="background: var(--color-primary);"></i>Your Seat</span>
+                <span><i class="legend-dot" style="background: var(--border-subtle);"></i>Occupied</span>
+              </div>
+
+              <div class="zone-label">☀️ Window Booths (Natural Light • Maharlika Hwy View)</div>
+              <div class="seat-grid" id="zoneWindow"></div>
+
+              <div class="zone-label">💡 Solo Focus Cubicles (Privacy Dividers + Task Lamp)</div>
+              <div class="seat-grid" id="zoneFocus"></div>
+
+              <div class="zone-label">🤝 Collaborative Group Table (Central Lounge)</div>
+              <div class="seat-grid" id="zoneGroup"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Sticky Perforated Ticket Summary -->
+        <aside class="sticky-summary">
+          <div class="ticket-card">
+            <div style="background-color: var(--color-primary); color: var(--color-primary-fg); padding: 1.25rem;">
+              <span class="badge badge--promo" style="margin-bottom:0.4rem;">Booking Summary</span>
+              <h3 class="display-serif" style="font-size: 1.4rem;">Kopizina Access Ticket</h3>
+              <p style="font-size: 0.82rem; opacity: 0.9;">3F Leonida Bldg., Lucena City</p>
+            </div>
+
+            <div style="padding: 1.25rem;">
+              <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.9rem;">
+                <span style="color:var(--text-muted);">Guest:</span>
+                <strong id="sumGuest">Jeric Villanueva</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.9rem;">
+                <span style="color:var(--text-muted);">Plan:</span>
+                <strong id="sumPlan">Flexible All-Day Pass</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.9rem;">
+                <span style="color:var(--text-muted);">Seat &amp; Zone:</span>
+                <strong class="tabular" id="sumSeat">F2 (Focus Cubicle)</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.9rem;">
+                <span style="color:var(--text-muted);">Date:</span>
+                <strong class="tabular" id="sumDate">2026-12-04</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.9rem;">
+                <span style="color:var(--text-muted);">Time:</span>
+                <strong id="sumSlot" style="text-align:right; max-width:190px;">Full Day (8AM–9PM)</strong>
+              </div>
+
+              <div class="ticket-divider"></div>
+
+              <div style="display:flex; justify-content:space-between; margin-bottom:0.4rem; font-size:0.9rem;">
+                <span>Pass Fee</span>
+                <span class="tabular" id="sumPassPrice">₱350.00</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:0.4rem; font-size:0.9rem;">
+                <span id="sumCoffeeLabel">Café Add-on (1x)</span>
+                <span class="tabular" id="sumCoffeePrice">₱130.00</span>
+              </div>
+              <div id="sumDiscountRow" style="display:none; justify-content:space-between; margin-bottom:0.4rem; font-size:0.88rem; color: var(--color-primary); font-weight:700;">
+                <span>Fri/Sat B1G1 Bonus</span>
+                <span>+1 Free Drink!</span>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:1rem; padding-top:0.75rem; border-top:2px solid var(--border-color);">
+                <strong style="font-size:1.05rem;">Total Due</strong>
+                <span class="tabular" style="font-size:1.65rem; font-weight:800; color:var(--color-primary);" id="sumTotal">₱480.00</span>
+              </div>
+
+              <button type="button" class="btn btn--secondary btn--lg" style="width:100%; margin-top:1.15rem;" onclick="confirmReservation()">
+                Confirm Reservation ✓
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       VIEW 4: ADMIN DASHBOARD & ANALYTICS WORKSPACE (#admin)
+       ======================================================================== -->
+  <section id="view-admin" class="view-section">
+    <div class="container">
+      <div class="admin-shell">
+        <!-- Espresso Sidebar -->
+        <aside class="admin-sidebar">
+          <div style="padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1.5px solid rgba(250,244,236,0.2);">
+            <span class="badge badge--promo" style="margin-bottom: 0.4rem;">Admin Portal</span>
+            <h2 class="display-serif" style="font-size: 1.35rem;">Kopizina Ops</h2>
+            <p style="font-size: 0.78rem; opacity: 0.8;">Leonida Bldg. Branch</p>
+          </div>
+
+          <button type="button" class="admin-nav-btn active" data-admintab="all" onclick="switchAdminPanel('all', this)">
+            <span>📊</span> Unified Ops &amp; Analytics
+          </button>
+          <button type="button" class="admin-nav-btn" data-admintab="reservations" onclick="switchAdminPanel('reservations', this)">
+            <span>🪑</span> Live Reservations
+          </button>
+          <button type="button" class="admin-nav-btn" data-admintab="analytics" onclick="switchAdminPanel('analytics', this)">
+            <span>📈</span> Sales &amp; Occupancy
+          </button>
+
+          <div style="margin-top: 1.5rem; padding: 0.85rem; background: rgba(250,244,236,0.08); border-radius: 8px; font-size: 0.8rem;">
+            <strong style="color: #F5C84B; display:block; margin-bottom: 4px;">Live Floor Tip:</strong>
+            New bookings made in "Reserve a Desk" appear immediately in your live queue.
+          </div>
+        </aside>
+
+        <!-- Right Workspace Content -->
+        <div>
+          <!-- Top KPI Row -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Today's Gross Sales</div>
+              <div class="kpi-value" id="kpiRevenue">₱18,450</div>
+              <span class="badge badge--open">+14.2% vs last Tue</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Active Checked-In Guests</div>
+              <div class="kpi-value" id="kpiOccupancy">24 / 32</div>
+              <span class="badge badge--promo" id="kpiOccPct">75% Floor Capacity</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">7-Day Vouchers Sold</div>
+              <div class="kpi-value" id="kpiVouchers">14</div>
+              <span class="badge badge--neutral">₱20,986 Pack Vol.</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Café Bar B1G1 Orders</div>
+              <div class="kpi-value" id="kpiCoffee">31</div>
+              <span class="badge badge--open">Spanish Latte #1</span>
+            </div>
+          </div>
+
+          <!-- ANALYTICS MODULE -->
+          <div id="adminAnalyticsBlock" class="analytics-grid">
+            <!-- Revenue Bar Chart -->
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+                <div>
+                  <h3 class="display-serif" style="font-size: 1.25rem;">Revenue by Day &amp; Pass Mix</h3>
+                  <p style="font-size: 0.82rem; color: var(--text-muted);">Ochre bars denote Fri–Sat B1G1 promo peaks</p>
+                </div>
+                <select class="form-control" style="width:auto; min-height:36px; padding:0.25rem 0.65rem; font-size:0.82rem;" onchange="updateAnalyticsRange(this.value)">
+                  <option value="7d">Last 7 Days</option>
+                  <option value="30d">Last 30 Days</option>
+                  <option value="q4">Q4 2026</option>
+                </select>
+              </div>
+
+              <div class="bar-chart" id="revenueBarChart"></div>
+            </div>
+
+            <!-- Peak Hourly Seat Occupancy -->
+            <div class="card">
+              <h3 class="display-serif" style="font-size: 1.25rem; margin-bottom: 0.25rem;">Peak Seat Occupancy</h3>
+              <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.1rem;">Average desk utilization by time block</p>
+
+              <div class="heatmap-row">
+                <span class="tabular" style="width:68px; font-size:0.8rem; font-weight:700;">08–11 AM</span>
+                <div class="heatmap-track"><div class="heatmap-fill" style="width: 58%;"></div></div>
+                <span class="tabular" style="width:38px; font-size:0.8rem; font-weight:700;">58%</span>
+              </div>
+              <div class="heatmap-row">
+                <span class="tabular" style="width:68px; font-size:0.8rem; font-weight:700;">11–02 PM</span>
+                <div class="heatmap-track"><div class="heatmap-fill" style="width: 82%;"></div></div>
+                <span class="tabular" style="width:38px; font-size:0.8rem; font-weight:700;">82%</span>
+              </div>
+              <div class="heatmap-row">
+                <span class="tabular" style="width:68px; font-size:0.8rem; font-weight:700;">02–06 PM</span>
+                <div class="heatmap-track"><div class="heatmap-fill" style="width: 94%; background-color: var(--color-secondary);"></div></div>
+                <span class="tabular" style="width:38px; font-size:0.8rem; font-weight:700;">94%</span>
+              </div>
+              <div class="heatmap-row">
+                <span class="tabular" style="width:68px; font-size:0.8rem; font-weight:700;">06–09 PM</span>
+                <div class="heatmap-track"><div class="heatmap-fill" style="width: 71%;"></div></div>
+                <span class="tabular" style="width:38px; font-size:0.8rem; font-weight:700;">71%</span>
+              </div>
+
+              <div style="margin-top: 1.25rem; padding-top: 0.85rem; border-top: 1.5px dashed var(--border-subtle); display:flex; justify-content:space-between; font-size:0.82rem;">
+                <span>Top Zone: <strong>Focus Cubicles (F1–F6)</strong></span>
+                <span class="tabular" style="color:var(--color-primary); font-weight:700;">+28% MoM</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- LIVE RESERVATIONS MANAGEMENT TABLE -->
+          <div id="adminReservationsBlock" class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.1rem;">
+              <div>
+                <h3 class="display-serif" style="font-size: 1.35rem;">Live Seat Reservations &amp; Check-Ins</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted);">Manage guest arrivals, seat assignments, and voucher redemptions</p>
+              </div>
+
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <input type="search" class="form-control" id="resSearchInput" placeholder="Search guest or seat..." style="width: 200px; min-height: 38px;" oninput="renderReservationsTable()" />
+                <select class="form-control" id="resStatusFilter" style="width: auto; min-height: 38px;" onchange="renderReservationsTable()">
+                  <option value="ALL">All Statuses</option>
+                  <option value="Checked-In">Checked-In</option>
+                  <option value="Reserved">Reserved</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Ref Code</th>
+                    <th>Guest Name</th>
+                    <th>Pass Type</th>
+                    <th>Seat</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="reservationsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       DIGITAL CONFIRMATION TICKET MODAL (<dialog>)
+       ======================================================================== -->
+  <dialog id="ticketModal" class="kpz-modal">
+    <div style="background-color: var(--color-secondary); color: #4A2511; padding: 1.25rem 1.5rem; border-bottom: 2px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <span class="badge badge--open">Reservation Confirmed</span>
+        <h3 class="display-serif" style="font-size: 1.45rem; margin-top: 0.35rem;">Your Kopizina Pass</h3>
+      </div>
+      <button type="button" class="btn btn--surface btn--sm" onclick="closeTicketModal()">✕</button>
+    </div>
+
+    <div style="padding: 1.5rem;">
+      <div style="background-color: var(--bg-secondary); border: 2px dashed var(--border-color); border-radius: 10px; padding: 1rem; text-align: center; margin-bottom: 1rem;">
+        <span style="font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;">Booking Reference</span>
+        <div class="tabular" id="modalRefCode" style="font-size: 1.65rem; font-weight: 800; color: var(--color-primary); margin: 0.2rem 0;">KPZ-2026-904</div>
+        <span style="font-size: 0.8rem; color: var(--text-muted);">Present this code at the 3F Barista Counter</span>
+      </div>
+
+      <div id="modalDetails" style="font-size: 0.92rem; line-height: 1.7; margin-bottom: 1.25rem;"></div>
+
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <button type="button" class="btn btn--primary" style="flex:1;" onclick="goToAdminFromModal()">
+          View in Admin Dashboard →
+        </button>
+        <button type="button" class="btn btn--surface" onclick="window.print()">
+          Print Pass
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="container" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+      <div>
+        <strong class="display-serif" style="font-size: 1.15rem;">kopizina</strong>
+        <span class="script-text" style="font-size: 1.2rem; margin-left: 0.35rem;">a coworking space</span>
+        <p style="color: var(--text-muted); margin-top: 0.25rem;">
+          3rd Floor Leonida Building, Maharlika Highway, Brgy. Ibabang Dupay, Lucena City (front of MMG / CEFI)
+        </p>
+      </div>
+      <div class="tabular" style="font-weight: 700;">
+        Mon–Sat: 08:00 AM – 09:00 PM • Sun: Closed
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       VANILLA JAVASCRIPT APPLICATION STATE & INTERACTIVITY
+       ======================================================================== -->
+  <script>
+    // 1. Application Data Store
+    const PASS_CATALOG = {
+      allday:  { name: 'Flexible All-Day Pass', price: 350 },
+      flex7:   { name: '7 Days in 1 Month Pack', price: 1499 },
+      halfday: { name: 'Half-Day Study Pass',   price: 220 },
+      virtual: { name: 'Virtual Office Plan',   price: 1200 }
+    };
+
+    const SEATS_DATA = [
+      { id: 'W1', zone: 'Window Booth',    occupied: false },
+      { id: 'W2', zone: 'Window Booth',    occupied: true  },
+      { id: 'W3', zone: 'Window Booth',    occupied: false },
+      { id: 'W4', zone: 'Window Booth',    occupied: false },
+      { id: 'F1', zone: 'Focus Cubicle',   occupied: true  },
+      { id: 'F2', zone: 'Focus Cubicle',   occupied: false },
+      { id: 'F3', zone: 'Focus Cubicle',   occupied: false },
+      { id: 'F4', zone: 'Focus Cubicle',   occupied: true  },
+      { id: 'F5', zone: 'Focus Cubicle',   occupied: false },
+      { id: 'F6', zone: 'Focus Cubicle',   occupied: false },
+      { id: 'G1', zone: 'Group Table',     occupied: false },
+      { id: 'G2', zone: 'Group Table',     occupied: true  },
+      { id: 'G3', zone: 'Group Table',     occupied: false },
+      { id: 'G4', zone: 'Group Table',     occupied: false }
+    ];
+
+    let reservations = [
+      { ref: 'KPZ-2026-881', guest: 'Andrea Macapagal', pass: '7 Days in 1 Month Pack', seat: 'F1', amount: 1499, status: 'Checked-In' },
+      { ref: 'KPZ-2026-882', guest: 'Rafael Santos',    pass: 'Flexible All-Day Pass',  seat: 'W2', amount: 480,  status: 'Checked-In' },
+      { ref: 'KPZ-2026-883', guest: 'Camille De Leon',  pass: 'Half-Day Study Pass',    seat: 'F4', amount: 220,  status: 'Reserved'   },
+      { ref: 'KPZ-2026-884', guest: 'Miguelito Reyes',  pass: 'Flexible All-Day Pass',  seat: 'G2', amount: 350,  status: 'Checked-In' },
+      { ref: 'KPZ-2026-885', guest: 'Trisha Alcantara', pass: 'Virtual Office Plan',    seat: 'W4', amount: 1200, status: 'Completed'  }
+    ];
+
+    const ANALYTICS_DATA = {
+      '7d': [
+        { day: 'Mon', val: 14200, h: 52, promo: false },
+        { day: 'Tue', val: 18450, h: 68, promo: false },
+        { day: 'Wed', val: 16900, h: 62, promo: false },
+        { day: 'Thu', val: 19800, h: 73, promo: false },
+        { day: 'Fri', val: 26400, h: 96, promo: true  },
+        { day: 'Sat', val: 27900, h: 100, promo: true },
+        { day: 'Sun', val: 0,     h: 4,  promo: false }
+      ],
+      '30d': [
+        { day: 'Wk 1', val: 98500,  h: 72, promo: false },
+        { day: 'Wk 2', val: 112400, h: 82, promo: true  },
+        { day: 'Wk 3', val: 105800, h: 77, promo: false },
+        { day: 'Wk 4', val: 136200, h: 100, promo: true }
+      ],
+      'q4': [
+        { day: 'Oct', val: 382000, h: 78, promo: false },
+        { day: 'Nov', val: 429000, h: 88, promo: true  },
+        { day: 'Dec', val: 486500, h: 100, promo: true }
+      ]
+    };
+
+    let state = {
+      currentView: 'landing',
+      selectedPass: 'allday',
+      selectedSeat: 'F2',
+      authMode: 'signin',
+      user: null,
+      todaysRevenue: 18450,
+      vouchersSold: 14,
+      coffeeOrders: 31
+    };
+
+    // 2. SPA Router
+    function navigate(viewId) {
+      state.currentView = viewId;
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      const target = document.getElementById('view-' + viewId);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-link').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.nav === viewId);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectPassAndGo(passKey) {
+      choosePass(passKey);
+      navigate('reserve');
+    }
+
+    // 3. Light / Dark Mode Toggle
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      document.getElementById('themeToggleBtn').textContent = next === 'dark' ? '☀️' : '🌙';
+      showToast(next === 'dark' ? 'Switched to Late-Night Espresso Dark Mode' : 'Switched to Morning Cream Light Mode');
+    }
+
+    // 4. Auth Form Logic
+    function switchAuthTab(mode) {
+      state.authMode = mode;
+      document.getElementById('tabSignIn').classList.toggle('active', mode === 'signin');
+      document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
+      document.getElementById('fullNameGroup').style.display = mode === 'register' ? 'flex' : 'none';
+      document.getElementById('roleGroup').style.display = mode === 'register' ? 'flex' : 'none';
+      document.getElementById('authSubmitBtn').textContent = mode === 'signin' ? 'Sign In to Kopizina' : 'Create Kopizina Account';
+      clearAuthErrors();
+    }
+
+    function fillDemoAuth(role) {
+      if (role === 'admin') {
+        document.getElementById('authEmail').value = 'admin@kopizina.ph';
+        document.getElementById('authPassword').value = 'kopizina2026';
+        document.getElementById('authName').value = 'Marco (Floor Lead)';
+        document.getElementById('authRole').value = 'admin';
+      } else {
+        document.getElementById('authEmail').value = 'clarissa@student.ph';
+        document.getElementById('authPassword').value = 'coffee123';
+        document.getElementById('authName').value = 'Clarissa Mendoza';
+        document.getElementById('authRole').value = 'member';
+      }
+      clearAuthErrors();
+      showToast('Demo credentials populated!');
+    }
+
+    function clearAuthErrors() {
+      ['authName', 'authEmail', 'authPassword'].forEach(id => document.getElementById(id).classList.remove('is-invalid'));
+      ['errName', 'errEmail', 'errPassword'].forEach(id => document.getElementById(id).classList.remove('visible'));
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      clearAuthErrors();
+      const email = document.getElementById('authEmail').value.trim();
+      const pass = document.getElementById('authPassword').value.trim();
+      const name = document.getElementById('authName').value.trim() || email.split('@')[0];
+      let valid = true;
+
+      if (state.authMode === 'register' && name.length < 2) {
+        document.getElementById('authName').classList.add('is-invalid');
+        document.getElementById('errName').classList.add('visible');
+        valid = false;
+      }
+      if (!email.includes('@') || !email.includes('.')) {
+        document.getElementById('authEmail').classList.add('is-invalid');
+        document.getElementById('errEmail').classList.add('visible');
+        valid = false;
+      }
+      if (pass.length < 6) {
+        document.getElementById('authPassword').classList.add('is-invalid');
+        document.getElementById('errPassword').classList.add('visible');
+        valid = false;
+      }
+      if (!valid) return;
+
+      const isAdmin = email.includes('admin') || document.getElementById('authRole').value === 'admin';
+      state.user = { name, email, role: isAdmin ? 'Admin' : 'Member' };
+
+      const badge = document.getElementById('userBadgePill');
+      badge.style.display = 'inline-flex';
+      badge.textContent = `${isAdmin ? '🛡️' : '☕'} ${name}`;
+      document.getElementById('authNavBtn').textContent = 'Switch User';
+      document.getElementById('resGuestName').value = name;
+      updateSummary();
+
+      showToast(`Welcome back, ${name}!`);
+      navigate(isAdmin ? 'admin' : 'reserve');
+    }
+
+    // 5. Reservation & Floor Plan Logic
+    function renderFloorPlan() {
+      const zones = {
+        W: document.getElementById('zoneWindow'),
+        F: document.getElementById('zoneFocus'),
+        G: document.getElementById('zoneGroup')
+      };
+      Object.values(zones).forEach(el => el.innerHTML = '');
+
+      SEATS_DATA.forEach(seat => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'seat-btn' +
+          (seat.occupied ? ' occupied' : '') +
+          (state.selectedSeat === seat.id ? ' selected' : '');
+        btn.disabled = seat.occupied;
+        btn.innerHTML = `<span>${seat.id}</span><small style="font-family:var(--font-sans); font-size:0.65rem;">${seat.occupied ? 'Taken' : 'Open'}</small>`;
+        btn.onclick = () => {
+          state.selectedSeat = seat.id;
+          renderFloorPlan();
+          updateSummary();
+        };
+        zones[seat.id[0]].appendChild(btn);
+      });
+    }
+
+    function choosePass(passKey) {
+      state.selectedPass = passKey;
+      document.querySelectorAll('.pass-option').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.pass === passKey);
+      });
+      updateSummary();
+    }
+
+    function updateSummary() {
+      const passObj = PASS_CATALOG[state.selectedPass];
+      const guest = document.getElementById('resGuestName').value.trim() || 'Walk-In Guest';
+      const dateVal = document.getElementById('resDate').value || '2026-12-04';
+      const slot = document.getElementById('resSlot').value;
+      const coffeeQty = parseInt(document.getElementById('resCoffee').value, 10) || 0;
+
+      // Check if selected date is Friday (5) or Saturday (6)
+      const dayOfWeek = new Date(dateVal + 'T12:00:00').getDay();
+      const isWeekendPromo = (dayOfWeek === 5 || dayOfWeek === 6) && coffeeQty > 0;
+
+      const seatObj = SEATS_DATA.find(s => s.id === state.selectedSeat) || { id: 'F2', zone: 'Focus Cubicle' };
+      const coffeeTotal = coffeeQty * 130;
+      const grandTotal = passObj.price + coffeeTotal;
+
+      document.getElementById('selectedSeatLabel').textContent = `${seatObj.id} (${seatObj.zone})`;
+      document.getElementById('sumGuest').textContent = guest;
+      document.getElementById('sumPlan').textContent = passObj.name;
+      document.getElementById('sumSeat').textContent = `${seatObj.id} (${seatObj.zone})`;
+      document.getElementById('sumDate').textContent = dateVal;
+      document.getElementById('sumSlot').textContent = slot;
+      document.getElementById('sumPassPrice').textContent = `₱${passObj.price.toLocaleString()}.00`;
+      document.getElementById('sumCoffeeLabel').textContent = `Café Add-on (${coffeeQty}x${isWeekendPromo ? ' + ' + coffeeQty + ' Free' : ''})`;
+      document.getElementById('sumCoffeePrice').textContent = `₱${coffeeTotal.toLocaleString()}.00`;
+      document.getElementById('sumTotal').textContent = `₱${grandTotal.toLocaleString()}.00`;
+
+      document.getElementById('b1g1Banner').style.display = isWeekendPromo ? 'inline-flex' : 'none';
+      document.getElementById('sumDiscountRow').style.display = isWeekendPromo ? 'flex' : 'none';
+    }
+
+    function confirmReservation() {
+      const passObj = PASS_CATALOG[state.selectedPass];
+      const guest = document.getElementById('resGuestName').value.trim() || 'Walk-In Guest';
+      const dateVal = document.getElementById('resDate').value || '2026-12-04';
+      const slot = document.getElementById('resSlot').value;
+      const coffeeQty = parseInt(document.getElementById('resCoffee').value, 10) || 0;
+      const total = passObj.price + (coffeeQty * 130);
+      const refCode = 'KPZ-2026-' + Math.floor(890 + Math.random() * 109);
+
+      // Mark seat occupied in floor plan
+      const seatObj = SEATS_DATA.find(s => s.id === state.selectedSeat);
+      if (seatObj) seatObj.occupied = true;
+
+      // Push live into Admin Dashboard state
+      reservations.unshift({
+        ref: refCode,
+        guest,
+        pass: passObj.name,
+        seat: state.selectedSeat,
+        amount: total,
+        status: 'Reserved'
+      });
+
+      state.todaysRevenue += total;
+      if (state.selectedPass === 'flex7') state.vouchersSold += 1;
+      if (coffeeQty > 0) state.coffeeOrders += coffeeQty;
+
+      // Pick next open seat automatically
+      const nextOpen = SEATS_DATA.find(s => !s.occupied);
+      if (nextOpen) state.selectedSeat = nextOpen.id;
+
+      renderFloorPlan();
+      updateSummary();
+      refreshAdminUI();
+
+      // Populate and show modal
+      document.getElementById('modalRefCode').textContent = refCode;
+      document.getElementById('modalDetails').innerHTML = `
+        <div><strong>Guest:</strong> ${guest}</div>
+        <div><strong>Pass:</strong> ${passObj.name}</div>
+        <div><strong>Assigned Seat:</strong> ${seatObj ? seatObj.id + ' (' + seatObj.zone + ')' : 'F2'}</div>
+        <div><strong>Date &amp; Time:</strong> ${dateVal} • ${slot}</div>
+        <div><strong>Total Paid / Due:</strong> <span class="tabular" style="font-weight:800;">₱${total.toLocaleString()}.00</span></div>
+      `;
+      document.getElementById('ticketModal').showModal();
+    }
+
+    function closeTicketModal() {
+      document.getElementById('ticketModal').close();
+    }
+
+    function goToAdminFromModal() {
+      closeTicketModal();
+      navigate('admin');
+    }
+
+    // 6. Admin Dashboard & Analytics Logic
+    function switchAdminPanel(panel, btnEl) {
+      document.querySelectorAll('.admin-nav-btn').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+
+      const analyticsEl = document.getElementById('adminAnalyticsBlock');
+      const resEl = document.getElementById('adminReservationsBlock');
+
+      if (panel === 'all') {
+        analyticsEl.style.display = 'grid';
+        resEl.style.display = 'block';
+      } else if (panel === 'analytics') {
+        analyticsEl.style.display = 'grid';
+        resEl.style.display = 'none';
+      } else {
+        analyticsEl.style.display = 'none';
+        resEl.style.display = 'block';
+      }
+    }
+
+    function updateAnalyticsRange(rangeKey) {
+      const dataset = ANALYTICS_DATA[rangeKey] || ANALYTICS_DATA['7d'];
+      const chart = document.getElementById('revenueBarChart');
+      chart.innerHTML = dataset.map(item => `
+        <div class="bar-col">
+          <span class="bar-val">${item.val === 0 ? 'Closed' : '₱' + (item.val / 1000).toFixed(1) + 'k'}</span>
+          <div class="bar-fill ${item.promo ? 'highlight' : ''}" style="height: ${item.h}%;"></div>
+          <span class="bar-day">${item.day}</span>
+        </div>
+      `).join('');
+    }
+
+    function updateResStatus(refCode, newStatus) {
+      const target = reservations.find(r => r.ref === refCode);
+      if (!target) return;
+      target.status = newStatus;
+
+      if (newStatus === 'Completed' || newStatus === 'Cancelled') {
+        const seatObj = SEATS_DATA.find(s => s.id === target.seat);
+        if (seatObj) seatObj.occupied = false;
+        renderFloorPlan();
+      }
+      refreshAdminUI();
+      showToast(`Booking ${refCode} updated to ${newStatus}`);
+    }
+
+    function renderReservationsTable() {
+      const query = document.getElementById('resSearchInput').value.toLowerCase();
+      const filter = document.getElementById('resStatusFilter').value;
+      const tbody = document.getElementById('reservationsTableBody');
+
+      const filtered = reservations.filter(r => {
+        const matchesQuery = r.guest.toLowerCase().includes(query) || r.seat.toLowerCase().includes(query) || r.ref.toLowerCase().includes(query);
+        const matchesStatus = filter === 'ALL' || r.status === filter;
+        return matchesQuery && matchesStatus;
+      });
+
+      tbody.innerHTML = filtered.map(r => {
+        let badgeClass = 'badge--neutral';
+        if (r.status === 'Checked-In') badgeClass = 'badge--open';
+        if (r.status === 'Reserved') badgeClass = 'badge--promo';
+        if (r.status === 'Cancelled') badgeClass = 'badge--closed';
+
+        return `
+          <tr>
+            <td class="tabular" style="font-weight:700;">${r.ref}</td>
+            <td><strong>${r.guest}</strong></td>
+            <td>${r.pass}</td>
+            <td><span class="badge badge--neutral tabular">${r.seat}</span></td>
+            <td class="tabular" style="font-weight:700;">₱${r.amount.toLocaleString()}</td>
+            <td><span class="badge ${badgeClass}">${r.status}</span></td>
+            <td>
+              <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                ${r.status === 'Reserved' ? `<button type="button" class="btn btn--primary btn--sm" onclick="updateResStatus('${r.ref}', 'Checked-In')">Check In</button>` : ''}
+                ${r.status === 'Checked-In' ? `<button type="button" class="btn btn--surface btn--sm" onclick="updateResStatus('${r.ref}', 'Completed')">Complete</button>` : ''}
+                ${(r.status === 'Reserved' || r.status === 'Checked-In') ? `<button type="button" class="btn btn--surface btn--sm" style="color:var(--status-error);" onclick="updateResStatus('${r.ref}', 'Cancelled')">Cancel</button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function refreshAdminUI() {
+      const activeGuests = 21 + reservations.filter(r => r.status === 'Checked-In').length;
+      const cappedGuests = Math.min(activeGuests, 32);
+      const pct = Math.round((cappedGuests / 32) * 100);
+
+      document.getElementById('kpiRevenue').textContent = '₱' + state.todaysRevenue.toLocaleString();
+      document.getElementById('kpiOccupancy').textContent = `${cappedGuests} / 32`;
+      document.getElementById('kpiOccPct').textContent = `${pct}% Floor Capacity`;
+      document.getElementById('kpiVouchers').textContent = state.vouchersSold;
+      document.getElementById('kpiCoffee').textContent = state.coffeeOrders;
+
+      renderReservationsTable();
+    }
+
+    // 7. Toast Notification Helper
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = '☕ ' + msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    // 8. Initialize Prototype on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      // Default date set to Friday, Dec 4, 2026 so B1G1 promo preview is immediately visible
+      document.getElementById('resDate').value = '2026-12-04';
+      renderFloorPlan();
+      updateSummary();
+      updateAnalyticsRange('7d');
+      refreshAdminUI();
+    });
+  </script>
+</body>
+</html>

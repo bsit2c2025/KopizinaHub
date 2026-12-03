@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Staff overview · Kopizina{% endblock %}
+{% block content %}
+<div class="container staff-shell">
+  {% include "operations/_sidebar.html" %}
+  <section class="staff-content">
+    <header class="page-heading"><div><p class="eyebrow">Kopizina operations · {{ today }}</p><h1>Business overview</h1><p>Live summaries calculated from saved reservation and operations records.</p></div><a class="btn btn--primary" href="{% url 'operations:reservation_create' %}">Add reservation</a></header>
+    <div class="stat-grid">
+      <div class="stat-card"><span>Paid sales today</span><strong>₱{{ today_sales|floatformat:2 }}</strong></div>
+      <div class="stat-card"><span>Active bookings</span><strong>{{ active_reservation_count }}</strong></div>
+      <div class="stat-card"><span>Customer accounts</span><strong>{{ customer_count }}</strong></div>
+      <div class="stat-card"><span>Staff accounts</span><strong>{{ staff_count }}</strong></div>
+      <div class="stat-card{% if low_stock_count %} inventory-alert{% endif %}"><span>Low-stock items</span><strong>{{ low_stock_count }}</strong></div>
+    </div>
+    <div class="dashboard-grid">
+      <section class="card span-all"><div class="split"><div><p class="eyebrow">Today’s floor</p><h2>Reservation arrivals</h2></div><a href="{% url 'operations:reservations' %}">Manage all reservations →</a></div>
+        {% if today_reservations %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Reference</th><th>Customer</th><th>Seat</th><th>Status</th><th>Payment</th></tr></thead><tbody>{% for booking in today_reservations %}<tr><td class="tabular">{{ booking.reference }}</td><td>{{ booking.customer.get_full_name|default:booking.customer.email }}</td><td>{{ booking.seat.code|default:"Awaiting assignment" }}</td><td><span class="badge badge--neutral">{{ booking.get_status_display }}</span></td><td>{{ booking.get_payment_status_display }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state">No reservations for today.</div>{% endif %}
+      </section>
+      <section class="card"><p class="eyebrow">Quick navigation</p><h2>Customer records</h2><p class="muted">Search members and record flexible-pass or loyalty changes.</p><a class="btn btn--surface" href="{% url 'operations:customers' %}">Open customer list</a></section>
+      <section class="card"><p class="eyebrow">Quick navigation</p><h2>Inventory &amp; reports</h2><p class="muted">Review stock levels, sales summaries, attendance, and customer counts.</p><div class="cluster"><a class="btn btn--surface" href="{% url 'operations:inventory' %}">Inventory</a><a class="btn btn--surface" href="{% url 'operations:reports' %}">Reports</a></div></section>
+    </div>
+  </section>
+</div>
+{% endblock %}

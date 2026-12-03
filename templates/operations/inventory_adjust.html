@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Adjust stock · Kopizina{% endblock %}
+{% block content %}
+<div class="container staff-shell">{% include "operations/_sidebar.html" %}<section class="staff-content"><div class="card form-card">
+  <p class="eyebrow">Inventory movement</p><h1 class="display">Adjust {{ item.name }}</h1><p>Current stock: <strong class="tabular">{{ item.quantity }} {{ item.unit }}</strong></p>
+  <form method="post" novalidate>{% csrf_token %}<div class="form-grid">{% include "partials/form_fields.html" with form=form %}</div><div class="form-actions"><button class="btn btn--primary" type="submit">Save stock movement</button><a class="btn btn--surface" href="{% url 'operations:inventory' %}">Cancel</a></div></form>
+</div></section></div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Edit profile · Kopizina{% endblock %}
+{% block content %}
+<div class="container section"><div class="card form-card">
+  <p class="eyebrow">Member account</p><h1 class="display">Edit my profile</h1><p class="muted">Only your own profile fields can be changed here.</p>
+  <form method="post" novalidate>{% csrf_token %}<div class="form-grid">{% include "partials/form_fields.html" with form=form %}</div><div class="form-actions"><button class="btn btn--primary" type="submit">Save profile</button><a class="btn btn--surface" href="{% url 'profile' %}">Cancel</a></div></form>
+</div></div>
+{% endblock %}

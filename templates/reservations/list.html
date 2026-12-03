@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}My reservations · Kopizina{% endblock %}
+{% block content %}
+<div class="container section">
+  <header class="page-heading"><div><p class="eyebrow">Member space</p><h1>My reservations</h1><p>Only you can see your customer reservation history.</p></div><a class="btn btn--primary" href="{% url 'reservations:create' %}">New reservation</a></header>
+  {% if reservations %}
+    <section class="card card--flat"><div class="table-wrap"><table class="data-table"><thead><tr><th>Reference</th><th>Visit date</th><th>Pass</th><th>Seat</th><th>Status</th><th>Payment</th><th>Action</th></tr></thead><tbody>
+      {% for reservation in reservations %}<tr>
+        <td class="tabular"><strong>{{ reservation.reference }}</strong></td><td>{{ reservation.visit_date }}</td><td>{{ reservation.get_pass_type_display }}</td>
+        <td>{% if reservation.seat %}{{ reservation.seat.code }}{% else %}<span class="muted">To be assigned</span>{% endif %}</td>
+        <td><span class="badge badge--neutral">{{ reservation.get_status_display }}</span></td><td>{{ reservation.get_payment_status_display }}</td>
+        <td>{% if reservation.status == "pending" or reservation.status == "confirmed" %}<form method="post" action="{% url 'reservations:cancel' reservation.pk %}" class="inline-form">{% csrf_token %}<button class="btn btn--danger btn--sm" type="submit">Cancel</button></form>{% else %}<span class="muted">—</span>{% endif %}</td>
+      </tr>{% endfor %}
+    </tbody></table></div></section>
+  {% else %}<div class="empty-state">No reservations yet. <a href="{% url 'reservations:create' %}">Reserve your first desk</a>.</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Kopizina · A coworking space in Lucena{% endblock %}
+{% block content %}
+<div class="container">
+  <section class="hero-grid" aria-labelledby="home-heading">
+    <div class="hero-copy">
+      <p class="hero-location-pill">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        Lucena City <span aria-hidden="true">·</span> Coworking café
+      </p>
+      <h1 id="home-heading">Sometimes productivity begins with simply <em>deciding to stay.</em></h1>
+      <p class="lead">A calm corner to study, create, and get things done. Settle into a focused desk, connect to Wi-Fi, and enjoy a drink from the café.</p>
+      <div class="cluster hero-actions">
+        {% if user.is_customer %}
+          <a class="btn btn--primary" href="{% url 'reservations:create' %}">Reserve your seat <span aria-hidden="true">→</span></a>
+          <a class="btn btn--secondary" href="{% url 'profile' %}">View my access pass</a>
+        {% elif user.is_staff_member or user.is_superuser %}
+          <a class="btn btn--primary" href="{% url 'operations:dashboard' %}">Open staff workspace <span aria-hidden="true">→</span></a>
+        {% else %}
+          <a class="btn btn--primary" href="{% url 'accounts:signup' %}">Become a member <span aria-hidden="true">→</span></a>
+          <a class="btn btn--secondary" href="{% url 'accounts:login' %}">Member sign in</a>
+        {% endif %}
+      </div>
+      <ul class="hero-highlights" aria-label="Workspace amenities">
+        <li><span class="hero-highlight-mark" aria-hidden="true">✓</span> High-speed Wi-Fi</li>
+        <li><span class="hero-highlight-mark" aria-hidden="true">✓</span> Café comfort</li>
+        <li><span class="hero-highlight-mark" aria-hidden="true">✓</span> Desk power</li>
+      </ul>
+    </div>
+    <aside class="hero-poster" aria-label="Kopizina focus poster">
+      <span class="poster-stamp">A little room to focus</span>
+      <div class="poster-big">STAY<br>FOCUSED</div>
+      <div class="poster-bottom"><span class="script">...everyday, yay!</span><p>Bring your work, bring a friend, and make a good day of it.</p></div>
+    </aside>
+  </section>
+
+  <section class="section--compact" id="passes" aria-labelledby="passes-heading">
+    <div class="section-heading">
+      <div><p class="eyebrow">Coworking &amp; café rates</p><h2 id="passes-heading">Flexible passes, focused days</h2></div>
+      <p>Choose a visit that fits your day. Prices shown are sample rates from the supplied prototype and need confirmation. Reservations are confirmed by the Kopizina team.</p>
+    </div>
+    <div class="card-grid">
+      <article class="card pass-card">
+        <div class="pass-card__top"><span class="badge badge--success">Prototype rate</span><h3>Flexible All-Day Pass</h3><div class="pass-price"><strong>₱350</strong><span class="muted">/ sample day</span></div></div>
+        <div class="pass-card__body"><ul><li>Stay from 8:00 AM to 9:00 PM</li><li>One reserved seat for your visit</li><li>Wi-Fi, power, and a quiet place to work</li></ul><a class="btn btn--primary" href="{% if user.is_customer %}{% url 'reservations:create' %}{% else %}{% url 'accounts:signup' %}{% endif %}">Reserve all-day access</a></div>
+      </article>
+      <article class="card pass-card">
+        <div class="pass-card__top pass-card__top--accent"><span class="badge badge--neutral">Prototype example</span><h3>7-Day Flex Pack</h3><div class="pass-price"><strong>₱1,499</strong><span class="muted">sample price</span></div></div>
+        <div class="pass-card__body"><ul><li>Prototype terms: seven all-day visits within 30 days</li><li>Visit credits appear in your member profile</li><li>Confirm pack terms with staff</li></ul><a class="btn btn--secondary" href="{% if user.is_customer %}{% url 'profile' %}{% else %}{% url 'accounts:signup' %}{% endif %}">See member access</a></div>
+      </article>
+      <article class="card pass-card">
+        <div class="pass-card__top"><span class="badge badge--warning">Prototype example</span><h3>Weekend Half-Day</h3><div class="pass-price"><strong>₱220</strong><span class="muted">sample price</span></div></div>
+        <div class="pass-card__body"><ul><li>Prototype example: a five-hour work session</li><li>Choose a seating preference</li><li>Verify current terms with staff</li></ul><a class="btn btn--primary" href="{% if user.is_customer %}{% url 'reservations:create' %}{% else %}{% url 'accounts:signup' %}{% endif %}">Reserve a half-day</a></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section--compact" aria-labelledby="weekend-heading">
+    <div class="section-heading">
+      <div><p class="eyebrow">Good work, good coffee</p><h2 id="weekend-heading">Make room for a study buddy</h2></div>
+      <p>Promotion artwork supplied as a design reference. Confirm current dates and terms with the café before relying on this offer.</p>
+    </div>
+    <div class="card campaign-artwork-card">
+      <img class="campaign-artwork" src="{% static 'img/fri-sat_b1t1_v2.jpg' %}" alt="Supplied Kopizina weekend promotion artwork; current terms are unverified">
+    </div>
+  </section>
+
+  <section class="section" id="hours" aria-labelledby="hours-heading">
+    <div class="schedule-board">
+      <div class="split schedule-board__heading">
+        <div><p class="eyebrow">Plan your visit</p><h2 id="hours-heading">Listed schedule · please confirm</h2><p class="muted">3rd Floor, Leonida Building · Maharlika Highway · Lucena City</p></div>
+        <span class="badge badge--warning">Hours need confirmation</span>
+      </div>
+      <div class="schedule-rows">
+        <div class="schedule-strip"><div><strong>MON – THU</strong><span class="muted">Listed operating days</span></div><span class="tabular">8:00 AM–9:00 PM*</span></div>
+        <div class="schedule-strip"><div><strong>FRI – SAT</strong><span class="muted">Listed operating days</span></div><span class="tabular">8:00 AM–9:00 PM*</span></div>
+        <div class="schedule-strip"><div><strong>SUNDAY</strong><span class="muted">Hours not listed</span></div><span class="badge badge--neutral">Confirm first</span></div>
+      </div>
+      <p class="schedule-note">*The supplied business extraction also mentions a 9:00 AM opening. Verify the current schedule directly with Kopizina.</p>
+    </div>
+  </section>
+
+  <section class="section location-section" id="location" aria-labelledby="location-heading">
+    <div class="location-intro">
+      <div>
+        <p class="eyebrow">Visit Kopizina</p>
+        <h2 id="location-heading">Find your focus in Lucena City.</h2>
+      </div>
+      <p>Plan your visit to Kopizina Learning Hub. The map is interactive, so you can zoom in and check the route before you head out.</p>
+    </div>
+    <div class="location-panel">
+      <div class="location-map-column">
+        <div class="location-map-heading">
+          <span class="location-map-label">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            Map &amp; directions
+          </span>
+          <span class="location-city">Lucena City, Quezon</span>
+        </div>
+        <div class="location-map">
+          <iframe src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d15487.761198491544!2d121.5639585!3d13.9621592!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x33a2b30061ab2a15%3A0xa1c540fd07d7c4fc!2sKopizina%20Learning%20Hub!5e0!3m2!1sen!2sph!4v1796269801873!5m2!1sen!2sph" width="600" height="450" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" title="Map showing Kopizina Learning Hub in Lucena City"></iframe>
+        </div>
+        <p class="location-map-caption"><span aria-hidden="true">↗</span> Pan and zoom the map to explore the surrounding area.</p>
+      </div>
+      <aside class="location-details" aria-label="Kopizina Learning Hub address and directions">
+        <p class="location-details__eyebrow">Kopizina Learning Hub</p>
+        <h3>A little room to settle in.</h3>
+        <address class="location-address">
+          <span class="location-address__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </span>
+          <span><strong>3rd Floor, Leonida Building</strong><br>Maharlika Highway<br>Lucena City, Philippines</span>
+        </address>
+        <p class="location-details__note">Check the listed schedule before your visit. Hours may change.</p>
+        <a class="btn btn--secondary location-directions" href="https://www.google.com/maps/search/?api=1&amp;query=Kopizina%20Learning%20Hub%20Lucena%20City" target="_blank" rel="noopener noreferrer">
+          Open directions <span aria-hidden="true">↗</span>
+        </a>
+      </aside>
+    </div>
+  </section>
+</div>
+{% endblock %}

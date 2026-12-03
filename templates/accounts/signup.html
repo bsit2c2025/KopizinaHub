@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Create a member account · Kopizina{% endblock %}
+{% block content %}
+<div class="container">
+  <section class="auth-shell" aria-labelledby="signup-heading">
+    <aside class="auth-aside"><div><p class="eyebrow" style="color:var(--color-secondary)">Kopizina member portal</p><h1>A little room for your next big idea.</h1><p>Create a customer account to reserve desks and track your flexible access and loyalty balance.</p></div><p class="script">Your workday, your way.</p></aside>
+    <div class="auth-content">
+      <h2 id="signup-heading">Create your account</h2>
+      <p class="muted">Join as a customer. Staff access is granted separately by an administrator.</p>
+      <form method="post" class="stack" novalidate>
+        {% csrf_token %}{% include "partials/form_fields.html" with form=form %}
+        <button type="submit" class="btn btn--primary">Create customer account</button>
+      </form>
+      <p class="muted" style="margin-top:1.2rem">Already a member? <a href="{% url 'accounts:login' %}">Sign in</a>.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

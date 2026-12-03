@@ -1,0 +1,2 @@
+# Django 5.2 is the LTS line and supports Python 3.14 from 5.2.8 onward.
+Django>=5.2.8,<5.3

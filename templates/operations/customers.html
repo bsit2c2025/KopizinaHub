@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Customers · Staff · Kopizina{% endblock %}
+{% block content %}
+<div class="container staff-shell">{% include "operations/_sidebar.html" %}<section class="staff-content">
+  <header class="page-heading"><div><p class="eyebrow">Member records</p><h1>Customers</h1><p>Open a member record to review reservations and record pass or loyalty changes.</p></div></header>
+  <section class="card card--flat"><form class="filter-bar" method="get"><div class="form-field"><label for="q">Search members</label><input id="q" name="q" type="search" value="{{ q }}" placeholder="Name, email, phone"></div><button class="btn btn--surface" type="submit">Search</button><a class="btn btn--surface" href="{% url 'operations:customers' %}">Clear</a></form>
+    {% if customers %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>Reservations</th><th>Access</th></tr></thead><tbody>{% for customer in customers %}<tr><td><a href="{% url 'operations:customer_detail' customer.pk %}">{{ customer.get_full_name|default:customer.email }}</a></td><td>{{ customer.email }}</td><td>{{ customer.profile.phone|default:"—" }}</td><td>{{ customer.reservation_count }}</td><td>{{ customer.pass_wallet.visits_remaining }} visits · {{ customer.loyalty_account.points_balance }} pts</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state">No customers match that search.</div>{% endif %}
+  </section>
+</section></div>
+{% endblock %}

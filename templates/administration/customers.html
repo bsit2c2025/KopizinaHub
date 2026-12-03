@@ -1,0 +1,21 @@
+{% extends "administration/base.html" %}
+{% block admin_title %}Customers{% endblock %}
+{% block admin_content %}
+<header class="page-heading"><div><p class="eyebrow">Account management</p><h1>Customers</h1><p>Search and manage customer accounts while preserving reservation and ledger history.</p></div><a class="btn btn--primary" href="{% url 'administration:customer_create' %}">Create customer</a></header>
+<section class="card card--flat">
+  <form class="filter-bar" method="get">
+    <div class="form-field"><label for="q">Search customers</label><input id="q" name="q" type="search" value="{{ q }}" placeholder="Name, email, or phone"></div>
+    <div class="form-field"><label for="state">Account status</label><select id="state" name="state"><option value="active"{% if state == "active" %} selected{% endif %}>Active</option><option value="inactive"{% if state == "inactive" %} selected{% endif %}>Inactive</option><option value="all"{% if state == "all" %} selected{% endif %}>All accounts</option></select></div>
+    <button class="btn btn--surface" type="submit">Filter</button><a class="btn btn--surface" href="{% url 'administration:customers' %}">Clear</a>
+  </form>
+  {% if customers %}<div class="table-wrap"><table class="data-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>Reservations</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    {% for customer in customers %}<tr>
+      <td>{{ customer.get_full_name|default:"—" }}</td><td>{{ customer.email }}</td><td>{{ customer.profile.phone|default:"—" }}</td><td class="tabular">{{ customer.reservation_count }}</td>
+      <td>{% if customer.is_active %}<span class="badge badge--success">Active</span>{% else %}<span class="badge badge--neutral">Inactive</span>{% endif %}</td>
+      <td><div class="admin-actions"><a class="btn btn--surface btn--sm" href="{% url 'administration:customer_edit' customer.pk %}">Edit</a><a class="btn btn--surface btn--sm" href="{% url 'operations:customer_detail' customer.pk %}">View activity</a>
+        {% if customer.is_active %}<form class="admin-inline-form" method="post" action="{% url 'administration:customer_deactivate' customer.pk %}">{% csrf_token %}<button class="btn btn--danger btn--sm" type="submit">Deactivate</button></form>{% endif %}</div></td>
+    </tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state">No customer accounts match this search.</div>{% endif %}
+  {% include "administration/_pagination.html" with page_obj=customers q=q state=state %}
+</section>
+{% endblock %}
