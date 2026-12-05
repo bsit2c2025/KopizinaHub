@@ -1,15 +1,26 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Floor plan · Floor manager · Kopizina{% endblock %}
 {% block content %}
-<div class="container staff-shell">{% include "operations/_sidebar.html" %}<section class="staff-content">
-  <header class="page-heading"><div><p class="eyebrow">Floor manager</p><h1>Seat assignments</h1><p>Assign a seat after checking active reservations for the selected date.</p></div><form method="get" class="cluster"><label for="date" class="form-help">Visit date</label><input id="date" name="date" type="date" value="{{ visit_date|date:'Y-m-d' }}"><button class="btn btn--surface" type="submit">View date</button></form></header>
-  <section class="card"><div class="split"><div><h2>Floor at a glance</h2><p class="muted">{{ visit_date }} · Open seats are available for assignment; disabled seats are out of service.</p></div></div>
-    <div class="seat-zones">{% for row in seat_rows %}<article class="seat-card{% if not row.seat.is_active %} seat-card--off{% elif row.bookings %} seat-card--busy{% endif %}"><div class="split"><span class="seat-code">{{ row.seat.code }}</span>{% if not row.seat.is_active %}<span class="badge badge--error">Out of service</span>{% elif row.bookings %}<span class="badge badge--warning">{{ row.bookings|length }} booking{{ row.bookings|length|pluralize }}</span>{% else %}<span class="badge badge--success">Open</span>{% endif %}</div><div><small>{{ row.seat.get_zone_display }} · capacity {{ row.seat.capacity }}</small>{% for booking in row.bookings %}<p style="margin:.3rem 0;font-size:.8rem"><strong>{{ booking.start_time|time:"g:i A" }}–{{ booking.end_time|time:"g:i A" }}</strong> · {{ booking.get_status_display }}<br>{{ booking.customer.get_full_name|default:booking.customer.email }}</p>{% endfor %}</div><form method="post" action="{% url 'operations:toggle_seat' row.seat.pk %}">{% csrf_token %}<button class="btn btn--surface btn--sm" type="submit"{% if row.seat.is_active and row.bookings %} disabled title="Seat has a reservation for this date"{% endif %}>{% if row.seat.is_active %}Take out of service{% else %}Return to service{% endif %}</button></form></article>{% empty %}<div class="empty-state">No seats have been added. Ask a superuser to configure the floor inventory.</div>{% endfor %}</div>
+<div class="container staff-shell">
+  {% include "operations/_sidebar.html" %}
+  <section class="staff-content floor-page" data-floor-board data-refresh-url="{{ floor_refresh_url }}">
+    <header class="page-heading">
+      <div><p class="eyebrow">Floor manager</p><h1>Seat assignments</h1><p>Track today's occupancy, confirm requests, and keep visits moving.</p></div>
+      <form method="get" class="cluster">
+        <label for="date" class="form-help">Visit date</label>
+        <input id="date" name="date" type="date" value="{{ visit_date|date:'Y-m-d' }}">
+        <button class="btn btn--surface" type="submit">View date</button>
+      </form>
+    </header>
+    <div class="floor-refresh-bar">
+      <p class="form-help" data-floor-refresh-status role="status" aria-live="polite">Updates every 60 seconds.</p>
+      <button class="btn btn--surface btn--sm" type="button" data-floor-refresh>Refresh now</button>
+    </div>
+    <div data-floor-live aria-live="polite" aria-busy="false">
+      {% include "operations/_floor_live.html" %}
+    </div>
   </section>
-  <section class="card" style="margin-top:1rem"><div class="split"><div><h2>Reservations to assign</h2><p class="muted">Assignment automatically confirms a pending request.</p></div><a href="{% url 'operations:reservations' %}">Open reservation records</a></div>
-    {% if booking_rows %}<div class="stack">{% for row in booking_rows %}<article class="auth-required"><div class="split"><div><strong class="tabular">{{ row.reservation.reference }}</strong><p style="margin:.25rem 0">{{ row.reservation.customer.get_full_name|default:row.reservation.customer.email }} · {{ row.reservation.get_pass_type_display }} · party of {{ row.reservation.party_size }}</p><small class="muted">{{ row.reservation.visit_date }} · {{ row.reservation.start_time|time:"g:i A" }}–{{ row.reservation.end_time|time:"g:i A" }} · {{ row.reservation.get_status_display }}{% if row.reservation.seat %} · requested {{ row.reservation.seat.code }}{% endif %}</small></div>
-      <form method="post" action="{% url 'operations:assign_seat' row.reservation.pk %}" class="seat-assign">{% csrf_token %}<div class="form-field"><label for="{{ row.form.seat.id_for_label }}">Assign seat</label>{{ row.form.seat }}{% for error in row.form.seat.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</div><button class="btn btn--primary" type="submit">Assign</button></form>
-    </div></article>{% endfor %}</div>{% else %}<div class="empty-state">No pending or confirmed requests need seat assignment for this date.</div>{% endif %}
-  </section>
-</section></div>
+</div>
+<script defer src="{% static 'js/floor.js' %}"></script>
 {% endblock %}

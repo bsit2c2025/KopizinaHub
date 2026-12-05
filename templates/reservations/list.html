@@ -9,7 +9,7 @@
         <td class="tabular"><strong>{{ reservation.reference }}</strong></td><td>{{ reservation.visit_date }}{% if reservation.start_time %}<br><small>{{ reservation.start_time|time:"g:i A" }}–{{ reservation.end_time|time:"g:i A" }}</small>{% endif %}</td><td>{{ reservation.get_pass_type_display }}</td>
         <td>{% if reservation.seat %}{{ reservation.seat.code }}{% else %}<span class="muted">No seat selected</span>{% endif %}</td>
         <td><span class="badge badge--neutral">{{ reservation.get_status_display }}</span></td><td>{{ reservation.get_payment_status_display }}</td>
-        <td class="reservation-actions"><a href="{% url 'reservations:confirmation' reservation.pk %}">Ticket</a>{% if reservation.status == "pending" or reservation.status == "confirmed" %}{% if reservation.visit_date >= today %}<a href="{% url 'reservations:update' reservation.pk %}">Modify</a>{% endif %}<form method="post" action="{% url 'reservations:cancel' reservation.pk %}" class="inline-form">{% csrf_token %}<button class="btn btn--danger btn--sm" type="submit">Cancel</button></form>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="reservation-actions"><a href="{% url 'reservations:confirmation' reservation.pk %}">Ticket</a>{% if reservation.status == "pending" or reservation.status == "confirmed" %}{% if reservation.visit_date >= today %}<a href="{% url 'reservations:update' reservation.pk %}">Modify</a><a href="{% url 'reservations:cancel' reservation.pk %}">Cancel</a>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
       </tr>{% endfor %}
     </tbody></table></div></section>
   {% else %}<div class="empty-state">No reservations yet. <a href="{% url 'reservations:create' %}">Reserve your first desk</a>.</div>{% endif %}

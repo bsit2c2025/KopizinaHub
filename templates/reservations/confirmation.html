@@ -21,8 +21,7 @@
       {% if quote.discount %}<div class="ticket-row"><dt>Literati discount</dt><dd>−₱{{ quote.discount|floatformat:2 }}</dd></div>{% endif %}
     </dl><div class="ticket-total"><strong>Total due at café</strong><span>₱{{ quote.total|floatformat:2 }}</span></div>
       <p class="ticket-disclaimer">No taxes or booking fees have been added. Your requested seat is held only until staff review is complete.</p>
-      <div class="confirmation-actions"><a class="btn btn--primary" href="{% url 'reservations:calendar' reservation.pk %}">Add to calendar</a><a class="btn btn--surface" href="{% url 'reservations:update' reservation.pk %}">Modify request</a><a class="btn btn--surface" href="{% url 'reservations:list' %}">My reservations</a></div>
-      {% if reservation.status == "pending" or reservation.status == "confirmed" %}<form method="post" action="{% url 'reservations:cancel' reservation.pk %}" class="confirmation-cancel">{% csrf_token %}<button class="btn btn--danger btn--sm" type="submit">Cancel reservation</button></form>{% endif %}
+      <div class="confirmation-actions"><a class="btn btn--primary" href="{% url 'reservations:list' %}">Check reservation status</a><a class="btn btn--surface" href="{% url 'core:home' %}">Back to home</a><a class="btn btn--surface" href="{% url 'reservations:calendar' reservation.pk %}">Add to calendar</a></div>
     </div>
   </article>
   <dialog class="booking-review confirmation-modal" data-confirmation-dialog aria-labelledby="confirmation-modal-title">

@@ -41,7 +41,10 @@ docs/                    # Design guide and supplied prototype
 2. **Live availability:** Build a date calendar, rate-aware time slots, floor plan, seat-capacity checks, and short server-side seat holds. Availability must include active reservations and unexpired holds.
 3. **Validation and confirmation:** Add inline errors, progress state, safe local draft restoration, sticky ticket summary, confirmation modal, saved booking reference, calendar action, and owner-protected modify/cancel links. Recalculate the total and recheck the hold on POST.
 
-Keep customer and staff/superuser booking pages visually consistent while showing each role only its permitted controls. Only staff or superusers may change reservation status/payment or override customer seat choices.
+4. **Staff on-behalf booking:** Floor managers and superusers use the same staged form after selecting an active customer. Attribute staff holds to the acting manager separately from customer holds so booking for a customer cannot overwrite that customer's active hold. Customer submissions remain pending; staff-selected status/payment apply only to authorized staff bookings.
+5. **Floor operations:** Give floor managers a date-filtered occupancy board with manual and 60-second refresh, a 30-minute ending-soon indicator for checked-in visits, and an explicit manual completion action. Refreshing never changes reservation status.
+
+Keep customer and staff/superuser booking pages visually consistent while showing each role only its permitted controls. Only staff or superusers may change reservation status/payment or override customer seat choices. Synthetic Firefox smoke tests complete member and floor-manager bookings, and automated requests pass for all three seat zones. The reported HTTP 500 was traced to an empty `exclude_reservation_id` reaching `.exclude(pk="")`; the shared availability functions now ignore blank optional IDs, with a Student Bundle regression test covering calendar, slot, seat, and hold requests.
 
 ## Definition of done
 

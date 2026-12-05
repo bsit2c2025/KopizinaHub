@@ -28,6 +28,7 @@ class Seat(models.Model):
     description = models.CharField(max_length=120, blank=True)
     capacity = models.PositiveSmallIntegerField(default=1)
     is_active = models.BooleanField(default=True)
+    needs_cleaning = models.BooleanField(default=False)
     maintenance_note = models.CharField(max_length=240, blank=True)
 
     class Meta:
@@ -61,6 +62,7 @@ class Reservation(models.Model):
         CHECKED_IN = "checked_in", "Checked in"
         COMPLETED = "completed", "Completed"
         CANCELLED = "cancelled", "Cancelled"
+        NO_SHOW = "no_show", "No-show"
 
     class PaymentStatus(models.TextChoices):
         UNPAID = "unpaid", "Due at café"
@@ -93,6 +95,7 @@ class Reservation(models.Model):
     amount = models.DecimalField(max_digits=8, decimal_places=2, default="350.00")
     discount_amount = models.DecimalField(max_digits=8, decimal_places=2, default="0.00")
     customer_notes = models.TextField(blank=True)
+    cancellation_reason = models.TextField(blank=True)
     staff_notes = models.TextField(blank=True)
     assigned_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -217,7 +220,8 @@ class Reservation(models.Model):
 
 
 class SeatHold(models.Model):
-    customer = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reservation_seat_hold")
+    customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reservation_seat_holds")
+    held_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="created_reservation_seat_holds")
     seat = models.ForeignKey(Seat, on_delete=models.CASCADE, related_name="temporary_holds")
     visit_date = models.DateField()
     start_time = models.TimeField()
@@ -229,7 +233,12 @@ class SeatHold(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        indexes = [models.Index(fields=["seat", "visit_date", "start_time", "expires_at"])]
+        indexes = [
+            models.Index(fields=["seat", "visit_date", "start_time", "expires_at"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(fields=["customer", "held_by"], name="unique_customer_seat_hold_owner"),
+        ]
 
     @property
     def is_active(self):

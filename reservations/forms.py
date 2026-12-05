@@ -7,8 +7,10 @@ from django.utils import timezone
 
 from accounts.models import User
 from reservations.availability import end_time_for_rate, seat_statuses, start_times_for_rate
-from reservations.models import Reservation, Seat
+from reservations.models import Reservation, Seat, SeatHold
 from reservations.rates import BOOKING_RATE_CHOICES, RATE_BY_CODE
+
+FUTURE_RESERVATION_LIMIT = 4
 
 
 def _open_dates_from(today=None, count=30):
@@ -54,10 +56,12 @@ class ReservationForm(forms.ModelForm):
         model = Reservation
         fields = ("pass_type", "visit_date", "start_time", "end_time", "party_size", "seat", "customer_notes", "hold_token")
 
-    def __init__(self, *args, customer=None, **kwargs):
+    def __init__(self, *args, customer=None, hold_owner=None, **kwargs):
         self.customer = customer
+        self.hold_owner = hold_owner or customer
         super().__init__(*args, **kwargs)
         self.original_booking = {
+            "customer_id": self.instance.customer_id,
             "visit_date": self.instance.visit_date,
             "start_time": self.instance.start_time,
             "end_time": self.instance.end_time,
@@ -94,6 +98,16 @@ class ReservationForm(forms.ModelForm):
 
         if visit_date < timezone.localdate():
             self.add_error("visit_date", "Choose today or a future date.")
+        if self.customer:
+            active_count = self.customer.reservations.filter(
+                visit_date__gte=timezone.localdate(),
+                status__in=(Reservation.Status.PENDING, Reservation.Status.CONFIRMED),
+            ).exclude(pk=self.instance.pk).count()
+            if active_count >= FUTURE_RESERVATION_LIMIT:
+                self.add_error(
+                    "visit_date",
+                    "You already have four future reservations. Cancel or complete one before booking another.",
+                )
         if visit_date.weekday() == 6:
             self.add_error("visit_date", "Kopizina is closed on Sundays. Choose Monday–Saturday.")
         if pass_type == Reservation.PassType.BARKADA_3_HOUR:
@@ -129,15 +143,19 @@ class ReservationForm(forms.ModelForm):
                 party_size=party_size,
                 customer=self.customer,
                 exclude_reservation_id=self.instance.pk,
+                hold_owner=self.hold_owner,
             )
             state = next((row["state"] for row in states if row["seat"].pk == seat.pk), "unavailable")
             if state not in {"open", "yours"}:
                 self.add_error("seat", "That seat is no longer available. Choose another open seat.")
-            hold = getattr(self.customer, "reservation_seat_hold", None) if self.customer else None
+            hold = SeatHold.objects.filter(
+                customer=self.customer, held_by=self.hold_owner
+            ).first() if self.customer and self.hold_owner else None
             token = cleaned.get("hold_token")
             if not hold or not hold.is_active or str(hold.token) != token or hold.seat_id != seat.pk:
                 unchanged_existing_booking = bool(
                     self.original_booking
+                    and self.original_booking["customer_id"] == getattr(self.customer, "pk", None)
                     and self.original_booking["seat_id"] == seat.pk
                     and self.original_booking["visit_date"] == visit_date
                     and self.original_booking["start_time"] == start_time
@@ -187,6 +205,54 @@ class ReservationForm(forms.ModelForm):
         if self.instance.pk:
             reservation.status = Reservation.Status.PENDING
             reservation.assigned_by = None
+        if commit:
+            reservation.save()
+            self.save_m2m()
+        return reservation
+
+
+class StaffBookingForm(ReservationForm):
+    status = forms.ChoiceField(choices=Reservation.Status.choices)
+    payment_status = forms.ChoiceField(choices=Reservation.PaymentStatus.choices)
+    staff_notes = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3, "maxlength": 1000}))
+
+    class Meta(ReservationForm.Meta):
+        fields = (
+            "customer", "pass_type", "visit_date", "start_time", "end_time", "party_size",
+            "seat", "customer_notes", "hold_token", "status", "payment_status", "staff_notes",
+        )
+
+    def __init__(self, *args, customer=None, hold_owner=None, **kwargs):
+        super().__init__(*args, customer=customer, hold_owner=hold_owner, **kwargs)
+        self.fields["customer"].queryset = User.objects.filter(
+            role=User.Role.CUSTOMER, is_active=True
+        ).order_by("last_name", "first_name", "email")
+        if customer and not self.is_bound:
+            self.initial["customer"] = customer.pk
+        self.fields["status"].initial = self.instance.status or Reservation.Status.PENDING
+        self.fields["payment_status"].initial = self.instance.payment_status or Reservation.PaymentStatus.UNPAID
+
+    def clean(self):
+        if self.cleaned_data.get("status"):
+            self.instance.status = self.cleaned_data["status"]
+        return super().clean()
+
+    def save(self, commit=True):
+        original_amount = self.instance.amount
+        original_discount = self.instance.discount_amount
+        original = self.original_booking
+        customer = self.cleaned_data["customer"]
+        reprice = bool(
+            not original
+            or original["customer_id"] != customer.pk
+            or original["pass_type"] != self.cleaned_data["pass_type"]
+        )
+        reservation = super().save(commit=False)
+        if not reprice:
+            reservation.amount = original_amount
+            reservation.discount_amount = original_discount
+        reservation.status = self.cleaned_data["status"]
+        reservation.payment_status = self.cleaned_data["payment_status"]
         if commit:
             reservation.save()
             self.save_m2m()
@@ -287,3 +353,16 @@ class SeatAssignmentForm(forms.ModelForm):
         if conflicts.exists():
             raise forms.ValidationError("This seat is taken during the selected time.")
         return seat
+
+
+class ReservationCancellationForm(forms.ModelForm):
+    cancellation_reason = forms.CharField(
+        label="Why are you cancelling?",
+        max_length=500,
+        widget=forms.Textarea(attrs={"rows": 4, "maxlength": 500}),
+        help_text="Your reason will be shared with the floor team.",
+    )
+
+    class Meta:
+        model = Reservation
+        fields = ("cancellation_reason",)

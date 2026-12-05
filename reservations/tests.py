@@ -46,6 +46,36 @@ class CustomerReservationPrivacyTests(TestCase):
         self.reservation.refresh_from_db()
         self.assertEqual(self.reservation.status, Reservation.Status.PENDING)
 
+    def test_customer_must_submit_a_reason_before_cancellation(self):
+        self.client.force_login(self.second_customer)
+        url = reverse("reservations:cancel", args=[self.reservation.pk])
+
+        page = self.client.get(url)
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, self.reservation.reference)
+        self.assertContains(page, "Confirm cancellation")
+        self.reservation.refresh_from_db()
+        self.assertEqual(self.reservation.status, Reservation.Status.PENDING)
+
+        response = self.client.post(url, {"cancellation_reason": "   "})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required.")
+        self.reservation.refresh_from_db()
+        self.assertEqual(self.reservation.status, Reservation.Status.PENDING)
+        self.assertEqual(self.reservation.cancellation_reason, "")
+
+    def test_customer_cancellation_saves_reason_and_changes_status(self):
+        self.client.force_login(self.second_customer)
+        reason = "My schedule changed."
+        response = self.client.post(
+            reverse("reservations:cancel", args=[self.reservation.pk]),
+            {"cancellation_reason": reason},
+        )
+        self.assertRedirects(response, reverse("reservations:list"))
+        self.reservation.refresh_from_db()
+        self.assertEqual(self.reservation.status, Reservation.Status.CANCELLED)
+        self.assertEqual(self.reservation.cancellation_reason, reason)
+
     def test_customer_creates_a_rate_priced_pending_request_with_held_seat(self):
         self.client.force_login(self.first_customer)
         visit_date = next_open_date(3)
@@ -83,7 +113,68 @@ class CustomerReservationPrivacyTests(TestCase):
         self.assertEqual(booking.amount, Decimal("50.00"))
         self.assertEqual(booking.status, Reservation.Status.PENDING)
         self.assertEqual(booking.seat, seat)
-        self.assertFalse(SeatHold.objects.filter(customer=self.first_customer).exists())
+        self.assertFalse(SeatHold.objects.filter(customer=self.first_customer, held_by=self.first_customer).exists())
+
+    def test_customer_can_hold_an_open_seat_in_each_zone(self):
+        self.client.force_login(self.first_customer)
+        visit_date = next_open_date(3)
+        for code, zone in (
+            ("W8", Seat.Zone.WINDOW),
+            ("F8", Seat.Zone.FOCUS),
+            ("G8", Seat.Zone.GROUP),
+        ):
+            with self.subTest(zone=zone):
+                seat = Seat.objects.create(code=code, zone=zone, capacity=2)
+                response = self.client.post(
+                    reverse("reservations:hold"),
+                    data=json.dumps({
+                        "pass_type": Reservation.PassType.REGULAR_1_HOUR,
+                        "date": visit_date.isoformat(),
+                        "start_time": "09:00",
+                        "party_size": 1,
+                        "seat_id": seat.pk,
+                    }),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertEqual(response["Content-Type"], "application/json")
+                self.assertEqual(response.json()["seat"], seat.code)
+                self.assertEqual(SeatHold.objects.get(customer=self.first_customer, held_by=self.first_customer).seat, seat)
+
+    def test_customer_can_hold_student_rate_seat_with_empty_exclude_id(self):
+        self.client.force_login(self.first_customer)
+        visit_date = next_open_date(2)
+        while visit_date.weekday() > 4:
+            visit_date += timedelta(days=1)
+        seat = Seat.objects.create(code="SW9", zone=Seat.Zone.WINDOW, capacity=1)
+        availability_url = reverse("reservations:availability")
+        base_query = {
+            "pass_type": Reservation.PassType.STUDENT_3_HOUR,
+            "party_size": 1,
+            "exclude_reservation_id": "",
+        }
+        for extra in (
+            {"month": visit_date.strftime("%Y-%m")},
+            {"date": visit_date.isoformat()},
+            {"date": visit_date.isoformat(), "start_time": "09:00"},
+        ):
+            availability_response = self.client.get(availability_url, {**base_query, **extra})
+            self.assertEqual(availability_response.status_code, 200, availability_response.content)
+
+        response = self.client.post(
+            reverse("reservations:hold"),
+            data=json.dumps({
+                "pass_type": Reservation.PassType.STUDENT_3_HOUR,
+                "date": visit_date.isoformat(),
+                "start_time": "09:00",
+                "party_size": 1,
+                "seat_id": seat.pk,
+                "exclude_reservation_id": "",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["seat"], seat.code)
 
     def test_rate_catalog_contains_supplied_prices(self):
         expected = {
@@ -200,6 +291,40 @@ class BookingRuleTests(TestCase):
         self.seat = Seat.objects.create(code="Z9", zone=Seat.Zone.FOCUS, capacity=1)
         self.visit_date = next_open_date(5)
 
+    def test_future_reservation_quota_is_enforced_at_hold_and_save(self):
+        for offset in range(4):
+            Reservation.objects.create(
+                customer=self.customer,
+                visit_date=next_open_date(offset + 1),
+                pass_type=Reservation.PassType.REGULAR_1_HOUR,
+                start_time=time(9, 0),
+                end_time=time(10, 0),
+                status=Reservation.Status.CONFIRMED,
+            )
+        self.client.force_login(self.customer)
+        hold_response = self.client.post(
+            reverse("reservations:hold"),
+            data=json.dumps({
+                "pass_type": Reservation.PassType.REGULAR_1_HOUR,
+                "date": next_open_date(6).isoformat(),
+                "start_time": "09:00",
+                "party_size": 1,
+                "seat_id": self.seat.pk,
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(hold_response.status_code, 409)
+        self.assertIn("four future reservations", hold_response.json()["error"])
+        save_response = self.client.post(reverse("reservations:create"), {
+            "visit_date": next_open_date(6).isoformat(),
+            "pass_type": Reservation.PassType.REGULAR_1_HOUR,
+            "start_time": "09:00",
+            "party_size": 1,
+            "seat": self.seat.pk,
+        })
+        self.assertEqual(save_response.status_code, 200)
+        self.assertContains(save_response, "four future reservations")
+
     def test_sunday_availability_is_closed(self):
         sunday = timezone.localdate() + timedelta(days=(6 - timezone.localdate().weekday()) % 7 or 7)
         self.client.force_login(self.customer)
@@ -210,9 +335,53 @@ class BookingRuleTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("Sunday", response.json()["error"])
 
+    def test_hold_rejects_malformed_json_and_invalid_rate_type(self):
+        self.client.force_login(self.customer)
+        malformed = self.client.post(
+            reverse("reservations:hold"), data="{", content_type="application/json"
+        )
+        self.assertEqual(malformed.status_code, 400)
+        invalid_rate = self.client.post(
+            reverse("reservations:hold"),
+            data=json.dumps({
+                "pass_type": ["regular_1_hour"],
+                "date": self.visit_date.isoformat(),
+                "start_time": "09:00",
+                "party_size": 1,
+                "seat_id": self.seat.pk,
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(invalid_rate.status_code, 400)
+
+    def test_hold_rejects_a_seat_reserved_during_the_requested_time(self):
+        Reservation.objects.create(
+            customer=self.other,
+            visit_date=self.visit_date,
+            pass_type=Reservation.PassType.REGULAR_1_HOUR,
+            start_time=time(9, 0),
+            end_time=time(10, 0),
+            seat=self.seat,
+            status=Reservation.Status.CONFIRMED,
+        )
+        self.client.force_login(self.customer)
+        response = self.client.post(
+            reverse("reservations:hold"),
+            data=json.dumps({
+                "pass_type": Reservation.PassType.REGULAR_1_HOUR,
+                "date": self.visit_date.isoformat(),
+                "start_time": "09:00",
+                "party_size": 1,
+                "seat_id": self.seat.pk,
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 409)
+
     def test_expired_hold_cannot_create_a_reservation(self):
         SeatHold.objects.create(
             customer=self.customer,
+            held_by=self.customer,
             seat=self.seat,
             visit_date=self.visit_date,
             start_time=time(9, 0),
@@ -228,7 +397,7 @@ class BookingRuleTests(TestCase):
             "start_time": "09:00",
             "party_size": 1,
             "seat": self.seat.pk,
-            "hold_token": str(self.customer.reservation_seat_hold.token),
+            "hold_token": str(SeatHold.objects.get(customer=self.customer, held_by=self.customer).token),
         })
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "hold")
@@ -319,5 +488,11 @@ class BookingRuleTests(TestCase):
         )
         self.client.force_login(self.customer)
         response = self.client.get(reverse("reservations:confirmation", args=[booking.pk]))
-        self.assertContains(response, "data-confirmation-close")
+        self.assertContains(response, "site.js?v=confirmation-close-20261206")
+        self.assertContains(response, "data-confirmation-close", count=2)
+        self.assertContains(response, "View full ticket")
+        self.assertContains(response, f'href="{reverse("reservations:list")}">Check reservation status</a>')
+        self.assertContains(response, f'href="{reverse("core:home")}">Back to home</a>')
+        self.assertNotContains(response, "Modify request")
+        self.assertNotContains(response, "Cancel reservation")
         self.assertContains(response, booking.reference)

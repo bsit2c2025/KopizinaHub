@@ -2,7 +2,6 @@
   const app = document.querySelector("[data-booking-app]");
   const form = document.querySelector("[data-booking-form]");
   if (!app || !form) return;
-  document.documentElement.classList.add("has-booking-js");
 
   const $ = (selector, root = app) => root.querySelector(selector);
   const $$ = (selector, root = app) => [...root.querySelectorAll(selector)];
@@ -15,12 +14,21 @@
   const seatInput = byName("seat");
   const holdInput = byName("hold_token");
   const partyInput = byName("party_size");
+  const customerInput = byName("customer");
+  const staffMode = app.dataset.staffMode === "true";
   const dialog = $("[data-review-dialog]");
+  const stages = $$("[data-booking-stage]");
+  const stageAnnouncement = $("[data-stage-announcement]");
+  const stageError = $("[data-booking-error]");
+  let activeStage = 0;
   let viewMonth = new Date();
   let holdDeadline = 0;
   let countdownTimer = null;
   let requestSequence = 0;
-  const draftKey = `kopizina-booking-${app.dataset.draftKey || "member"}`;
+  let selectionVersion = 0;
+  let customerContextSequence = 0;
+  let holdRequestInProgress = false;
+  let draftKey = `kopizina-booking-${app.dataset.draftKey || "member"}`;
 
   const dateString = (date) => {
     const year = date.getFullYear();
@@ -29,6 +37,11 @@
     return `${year}-${month}-${day}`;
   };
   const currentRate = () => $("input[name='pass_type']:checked")?.value || "";
+  const excludeReservationId = () => (
+    app.dataset.excludeId
+    && (!staffMode || customerInput.value === app.dataset.excludeCustomerId)
+      ? app.dataset.excludeId : ""
+  );
   const rateCard = () => $("input[name='pass_type']:checked")?.closest("[data-pass-option]");
   const formatMoney = (amount) => `₱${Number(amount).toFixed(2)}`;
   const prettyDate = (raw) => {
@@ -45,9 +58,11 @@
   };
   const queryParams = (extras = {}) => {
     const params = new URLSearchParams({ pass_type: currentRate(), party_size: partyInput.value || "1", ...extras });
-    if (app.dataset.excludeId) params.set("exclude_reservation_id", app.dataset.excludeId);
+    if (excludeReservationId()) params.set("exclude_reservation_id", excludeReservationId());
+    if (staffMode && customerInput.value) params.set("customer_id", customerInput.value);
     return params;
   };
+  const stageIndex = (name) => stages.findIndex((stage) => stage.dataset.bookingStage === name);
   const csrfToken = () => form.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
 
   async function fetchJson(url, options = {}) {
@@ -95,9 +110,24 @@
     discountRow.hidden = !discount;
     setTicket("date", prettyDate(dateInput.value));
     setTicket("time", startInput.value ? `${prettyTime(startInput.value)}–${prettyTime(endInput.value)}` : "Choose a time");
+    setTicket("guest", app.dataset.customerName || "Select a customer");
+    if (staffMode) {
+      $("[data-booking-guest-name]").textContent = app.dataset.customerName || "Select a customer";
+      $("[data-booking-guest-email]").textContent = app.dataset.customerEmail || "Reservation will be created for this customer.";
+    }
+    const statusInput = byName("status");
+    if (statusInput?.selectedOptions?.[0]) setTicket("status", statusInput.selectedOptions[0].textContent);
+    const paymentInput = byName("payment_status");
+    if (paymentInput?.selectedOptions?.[0]) setTicket("payment", paymentInput.selectedOptions[0].textContent);
     const selectedSeat = seatInput.selectedOptions?.[0];
     const seat = selectedSeat?.value ? selectedSeat.textContent.trim() : "No seat requested";
     setTicket("seat", seat);
+    const selectedSeatButton = seatInput.value
+      ? $(`.floor-seat[data-seat-id='${CSS.escape(seatInput.value)}']`)
+      : null;
+    $("[data-selected-seat-label]").textContent = selectedSeatButton
+      ? `${selectedSeatButton.dataset.seatCode} selected`
+      : "No seat selected";
     setTicket("party", `${partyInput.value || 1} ${(Number(partyInput.value || 1) === 1) ? "guest" : "guests"}`);
     const dateLabel = $("[data-selected-date-label]");
     if (dateLabel) dateLabel.textContent = dateInput.value ? prettyDate(dateInput.value) : "Select a date first";
@@ -106,6 +136,9 @@
     $("[data-seat-policy]").textContent = isFlexible
       ? "Flexible All-Day does not guarantee a seat. You may request one; staff will confirm availability."
       : "Seat requests stay pending until a floor manager confirms them. A selection is temporarily held for five minutes.";
+    $("[data-seat-required-hint]").textContent = card?.dataset.seatRequired === "true"
+      ? "A seat is required for this rate. Select an open seat to hold it for five minutes."
+      : "This rate does not require a seat. You may request an open seat, or continue without one.";
     $("[data-party-help]").textContent = currentRate() === "barkada_3_hour"
       ? "Barkada Bundle covers up to five guests and requires a group table."
       : "This rate is for one guest. Choose Barkada Bundle for a group.";
@@ -113,16 +146,81 @@
   }
 
   function updateProgress() {
-    const card = rateCard();
-    const seatNeeded = card?.dataset.seatRequired === "true";
-    let currentStep = currentRate() ? 1 : 0;
-    if (dateInput.value && startInput.value) currentStep = 2;
-    if (dateInput.value && startInput.value && (!seatNeeded || seatInput.value)) currentStep = 3;
-    $$(".booking-progress span").forEach((step, index) => {
-      step.classList.toggle("is-current", index === currentStep);
-      step.classList.toggle("is-done", index < currentStep);
-      step.setAttribute("aria-current", index === currentStep ? "step" : "false");
+    $$(".booking-progress__step").forEach((step, index) => {
+      step.classList.toggle("is-current", index === activeStage);
+      step.classList.toggle("is-done", index < activeStage);
+      step.disabled = index >= activeStage;
+      if (index === activeStage) step.setAttribute("aria-current", "step");
+      else step.removeAttribute("aria-current");
     });
+  }
+
+  function scrollToProgress() {
+    const progress = $(".booking-progress");
+    const headerHeight = document.querySelector(".site-header")?.getBoundingClientRect().height || 0;
+    const top = window.scrollY + progress.getBoundingClientRect().top - headerHeight - 12;
+    window.scrollTo({ top, behavior: "smooth" });
+  }
+
+  function showStage(index, focus = true) {
+    activeStage = Math.max(0, Math.min(index, stages.length - 1));
+    stages.forEach((stage, stageIndex) => {
+      stage.hidden = stageIndex !== activeStage;
+    });
+    const heading = $("h2", stages[activeStage]);
+    stageAnnouncement.textContent = `Step ${activeStage + 1} of ${stages.length}: ${heading.textContent.trim()}`;
+    stageError.hidden = true;
+    updateProgress();
+    if (focus) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      scrollToProgress();
+    }
+  }
+
+  function showStageError(message, index = activeStage) {
+    showStage(index, false);
+    stageError.textContent = message;
+    stageError.hidden = false;
+    stageError.focus?.({ preventScroll: true });
+    scrollToProgress();
+  }
+
+  function advanceStage() {
+    const current = stages[activeStage].dataset.bookingStage;
+    if (current === "customer" && !customerInput.value) {
+      showStageError("Choose an active customer before continuing.");
+      customerInput.focus();
+      return;
+    }
+    if (current === "rate" && !currentRate()) {
+      showStageError("Choose an access rate before continuing.");
+      return;
+    }
+    if (current === "visit") {
+      if (!dateInput.value || !startInput.value) {
+        showStageError("Choose an available visit date and start time.", activeStage);
+        return;
+      }
+      const guests = Number(partyInput.value);
+      if (guests < 1 || guests > 5 || (currentRate() !== "barkada_3_hour" && guests !== 1)) {
+        showStageError("Choose a guest count allowed for this rate.", activeStage);
+        partyInput.focus();
+        return;
+      }
+    }
+    if (current === "seat") {
+      const seatRequired = rateCard()?.dataset.seatRequired === "true";
+      if (seatRequired && !seatInput.value) {
+        showStageError("Choose and hold an available seat before continuing.", activeStage);
+        return;
+      }
+      if (seatInput.value && !holdInput.value) {
+        showStageError("Your seat hold has expired. Select an open seat again.", activeStage);
+        return;
+      }
+    }
+    showStage(activeStage + 1);
   }
 
   function saveDraft() {
@@ -152,14 +250,22 @@
     $("[data-hold-status]").hidden = true;
   }
 
+  async function releaseServerHold(customerId = app.dataset.customerId) {
+    try {
+      const headers = { "X-CSRFToken": csrfToken() };
+      const options = { method: "POST", headers, credentials: "same-origin" };
+      if (staffMode) {
+        headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify({ customer_id: customerId });
+      }
+      await fetch(app.dataset.releaseUrl, options);
+    } catch (_) { /* server expiry remains the safety net */ }
+  }
+
   async function releaseHold(announce = false) {
     const hadHold = Boolean(holdInput.value);
     clearHoldUI();
-    if (hadHold) {
-      try {
-        await fetch(app.dataset.releaseUrl, { method: "POST", headers: { "X-CSRFToken": csrfToken() }, credentials: "same-origin" });
-      } catch (_) { /* server expiry remains the safety net */ }
-    }
+    if (hadHold) await releaseServerHold();
     if (announce && hadHold) setSeatMessage("Your temporary seat hold was released.");
   }
 
@@ -179,7 +285,7 @@
     if (!remaining) {
       releaseHold();
       seatInput.value = "";
-      setTicket("seat", "Choose from floor plan");
+      updateTicket();
       setSeatMessage("Your five-minute seat hold expired. Choose the seat again to continue.", true);
       fetchSeats();
     }
@@ -210,6 +316,7 @@
       button.disabled = date < new Date(new Date().setHours(0, 0, 0, 0)) || date.getDay() === 0;
       button.setAttribute("aria-label", prettyDate(button.dataset.date));
       button.addEventListener("click", async () => {
+        selectionVersion += 1;
         await releaseHold();
         dateInput.value = button.dataset.date;
         startInput.value = "";
@@ -226,8 +333,10 @@
       buttons.push(button);
       calendarGrid.append(button);
     }
-    if (!currentRate()) {
-      $("[data-calendar-status]").textContent = "Choose a rate to load availability.";
+    if (!currentRate() || (staffMode && !customerInput.value)) {
+      $("[data-calendar-status]").textContent = staffMode && !customerInput.value
+        ? "Choose a customer before loading availability."
+        : "Choose a rate to load availability.";
       return;
     }
     $("[data-calendar-status]").textContent = "Loading available dates…";
@@ -277,6 +386,7 @@
       button.classList.toggle("is-selected", startInput.value === slot.start);
       button.innerHTML = `<strong>${prettyTime(slot.start)}</strong><small>${slot.available_count} ${slot.available_count === 1 ? "seat" : "seats"} open</small>`;
       button.addEventListener("click", async () => {
+        selectionVersion += 1;
         await releaseHold();
         startInput.value = slot.start;
         endInput.value = slot.end;
@@ -292,7 +402,7 @@
   }
 
   async function loadSlots() {
-    if (!dateInput.value || !currentRate()) return;
+    if (!dateInput.value || !currentRate() || (staffMode && !customerInput.value)) return;
     const sequence = ++requestSequence;
     try {
       const params = queryParams({ date: dateInput.value });
@@ -317,41 +427,104 @@
 
   async function fetchSeats() {
     const selected = currentRate();
-    if (!selected || !dateInput.value || !startInput.value) {
-      $$(".floor-seat").forEach((button) => { button.disabled = true; button.dataset.state = "loading"; button.querySelector("small").textContent = "Choose a time"; });
+    if (!selected || !dateInput.value || !startInput.value || (staffMode && !customerInput.value)) {
+      $$(".floor-seat").forEach((button) => {
+        button.disabled = true;
+        button.dataset.state = "loading";
+        button.querySelector("[data-seat-status]").textContent = "Choose a time";
+      });
+      $("[data-seat-availability]").textContent = "Choose a date and start time to check seat availability.";
+      $$(".floor-zone").forEach((zone) => {
+        zone.querySelector("[data-zone-availability]").textContent = "Choose a time";
+      });
       return;
     }
+    $("[data-seat-availability]").textContent = "Checking seat availability…";
+    $$(".floor-seat").forEach((button) => {
+      button.disabled = true;
+      button.dataset.state = "loading";
+      button.querySelector("[data-seat-status]").textContent = "Checking";
+    });
     try {
       const params = queryParams({ date: dateInput.value, start_time: startInput.value });
       const data = await fetchJson(`${app.dataset.availabilityUrl}?${params}`, { credentials: "same-origin" });
       const statusMap = new Map(data.seats.map((seat) => [String(seat.id), seat]));
+      let openCount = 0;
+      let heldForYouCount = 0;
+      let heldCount = 0;
+      let unavailableCount = 0;
       $$(".floor-seat").forEach((button) => {
         const seat = statusMap.get(button.dataset.seatId);
-        if (!seat) return;
+        const status = button.querySelector("[data-seat-status]");
+        if (!seat) {
+          button.disabled = true;
+          button.dataset.state = "unavailable";
+          status.textContent = "Unavailable";
+          return;
+        }
         button.dataset.state = seat.state;
         const canSelect = ["open", "yours"].includes(seat.state);
         button.disabled = !canSelect;
         button.classList.toggle("is-selected", seatInput.value === button.dataset.seatId);
-        button.querySelector("small").textContent = seat.state === "open" ? "Open" : seat.state === "yours" ? "Held for you" : seat.state === "held" ? "Held" : seat.state === "occupied" ? "Reserved" : "Unavailable";
-        button.setAttribute("aria-label", `${seat.code}, ${button.querySelector("small").textContent}, capacity ${seat.capacity}`);
+        status.textContent = seat.state === "open" ? "Available" : seat.state === "yours" ? "Held for you" : seat.state === "held" ? "Held" : seat.state === "occupied" ? "Reserved" : "Unavailable";
+        button.setAttribute("aria-label", `${seat.code}, ${status.textContent}, capacity ${seat.capacity} ${seat.capacity === 1 ? "guest" : "guests"}`);
         button.setAttribute("aria-pressed", String(seatInput.value === button.dataset.seatId));
+        if (seat.state === "open") openCount += 1;
+        else if (seat.state === "yours") heldForYouCount += 1;
+        else if (seat.state === "held" || seat.state === "occupied") heldCount += 1;
+        else unavailableCount += 1;
+      });
+      const summaryParts = [];
+      if (openCount) summaryParts.push(`${openCount} available`);
+      if (heldForYouCount) summaryParts.push(`${heldForYouCount} held for you`);
+      if (heldCount) summaryParts.push(`${heldCount} held or reserved`);
+      if (unavailableCount) summaryParts.push(`${unavailableCount} unavailable for this visit`);
+      const summary = $("[data-seat-availability]");
+      if (openCount) {
+        summary.textContent = `${summaryParts.join(" · ")} for this visit.`;
+      } else {
+        summary.textContent = summaryParts.length
+          ? `No open seats. ${summaryParts.join(" · ")}. Try another time or reduce the guest count.`
+          : "No seats are available for this visit. Try another date or time.";
+      }
+      $$(".floor-zone").forEach((zone) => {
+        const zoneSeats = data.seats.filter((seat) => seat.zone === zone.dataset.zone);
+        const zoneOpen = zoneSeats.filter((seat) => seat.state === "open").length;
+        const zoneHeldForYou = zoneSeats.filter((seat) => seat.state === "yours").length;
+        zone.querySelector("[data-zone-availability]").textContent = zoneHeldForYou
+          ? `${zoneOpen} available · ${zoneHeldForYou} held for you`
+          : `${zoneOpen} available`;
       });
     } catch (error) {
+      $$(".floor-seat").forEach((button) => {
+        button.disabled = true;
+        button.dataset.state = "unavailable";
+        button.querySelector("[data-seat-status]").textContent = "Unavailable";
+      });
+      $("[data-seat-availability]").textContent = "Could not load seat availability. Please retry.";
+      $$(".floor-zone").forEach((zone) => {
+        zone.querySelector("[data-zone-availability]").textContent = "Unavailable";
+      });
       setSeatMessage(error.message, true);
     }
   }
 
   async function selectSeat(button) {
+    if (holdRequestInProgress) return;
     if (!dateInput.value || !startInput.value) {
       setSeatMessage("Choose a visit date and time first.", true);
       return;
     }
     if (holdInput.value && seatInput.value === button.dataset.seatId) return;
+    const version = selectionVersion;
+    const customerId = staffMode ? customerInput.value : "";
     const payload = {
       pass_type: currentRate(), date: dateInput.value, start_time: startInput.value,
       seat_id: button.dataset.seatId, party_size: Number(partyInput.value || 1),
-      exclude_reservation_id: app.dataset.excludeId,
     };
+    if (excludeReservationId()) payload.exclude_reservation_id = excludeReservationId();
+    if (staffMode) payload.customer_id = customerId;
+    holdRequestInProgress = true;
     button.disabled = true;
     try {
       const data = await fetchJson(app.dataset.holdUrl, {
@@ -359,6 +532,11 @@
         headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
         body: JSON.stringify(payload),
       });
+      if (version !== selectionVersion) {
+        await releaseServerHold(customerId);
+        await fetchSeats();
+        return;
+      }
       seatInput.value = button.dataset.seatId;
       holdInput.value = data.token;
       holdDeadline = Date.parse(data.expires_at);
@@ -371,34 +549,50 @@
       await fetchSeats();
       updateTicket();
     } catch (error) {
+      if (version !== selectionVersion) return;
       seatInput.value = "";
       setSeatMessage(error.message, true);
       await fetchSeats();
+      updateTicket();
+    } finally {
+      holdRequestInProgress = false;
     }
   }
 
   function validateBeforeReview() {
-    const errors = [];
-    if (!currentRate()) errors.push("Choose an access rate.");
-    if (!dateInput.value) errors.push("Choose an available date.");
-    if (!startInput.value) errors.push("Choose an available start time.");
-    if (Number(partyInput.value) < 1 || Number(partyInput.value) > 5) errors.push("Guest count must be between one and five.");
-    else if (currentRate() !== "barkada_3_hour" && Number(partyInput.value) !== 1) errors.push("This rate is for one guest. Choose Barkada Bundle for a group.");
-    const card = rateCard();
-    if (card?.dataset.seatRequired === "true" && !seatInput.value) errors.push("Choose and hold a seat on the floor plan.");
-    if (seatInput.value && !holdInput.value) errors.push("Your seat hold expired. Select the seat again.");
-    const node = $("[data-seat-message]");
-    if (errors.length) {
-      if (node) { node.textContent = errors[0]; node.hidden = false; node.classList.add("is-error"); }
-      const target = !currentRate() ? $("[data-pass-option]") : !dateInput.value ? $("[data-calendar]") : !startInput.value ? $("[data-time-slots]") : $("[data-floor-plan]");
-      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (staffMode && !customerInput.value) {
+      showStageError("Choose an active customer.", stageIndex("customer"));
       return false;
     }
+    if (!currentRate()) {
+      showStageError("Choose an access rate.", stageIndex("rate"));
+      return false;
+    }
+    if (!dateInput.value || !startInput.value) {
+      showStageError("Choose an available date and start time.", stageIndex("visit"));
+      return false;
+    }
+    const guests = Number(partyInput.value);
+    if (guests < 1 || guests > 5 || (currentRate() !== "barkada_3_hour" && guests !== 1)) {
+      showStageError("Choose a guest count allowed for this rate.", stageIndex("visit"));
+      partyInput.focus();
+      return false;
+    }
+    const card = rateCard();
+    if (card?.dataset.seatRequired === "true" && !seatInput.value) {
+      showStageError("Choose and hold a seat before continuing.", stageIndex("seat"));
+      return false;
+    }
+    if (seatInput.value && !holdInput.value) {
+      showStageError("Your seat hold expired. Select the seat again.", stageIndex("seat"));
+      return false;
+    }
+    stageError.hidden = true;
     return true;
   }
 
   function fillReview() {
-    ["plan", "date", "time", "seat", "party", "total"].forEach((name) => {
+    ["guest", "plan", "date", "time", "seat", "party", "status", "payment", "total"].forEach((name) => {
       const source = $(`[data-ticket-value='${name}']`);
       const target = $(`[data-review-value='${name}']`);
       if (source && target) target.textContent = source.textContent;
@@ -407,6 +601,7 @@
 
   app.addEventListener("change", async (event) => {
     if (event.target.matches("input[name='pass_type']")) {
+      selectionVersion += 1;
       await releaseHold();
       startInput.value = "";
       endInput.value = "";
@@ -414,8 +609,11 @@
       updateTicket();
       saveDraft();
       await loadMonth();
+    } else if (staffMode && ["status", "payment_status"].includes(event.target.name)) {
+      updateTicket();
       if (dateInput.value) await loadSlots();
     } else if (event.target === partyInput) {
+      selectionVersion += 1;
       const n = Number(partyInput.value);
       if (n < 1 || n > 5) {
         partyInput.setCustomValidity("Enter a guest count from one to five.");
@@ -428,6 +626,39 @@
       saveDraft();
       await loadMonth();
       if (dateInput.value) await loadSlots();
+    } else if (staffMode && event.target === customerInput) {
+      selectionVersion += 1;
+      const customerId = customerInput.value;
+      const sequence = ++customerContextSequence;
+      await releaseHold();
+      if (sequence !== customerContextSequence) return;
+      dateInput.value = "";
+      startInput.value = "";
+      endInput.value = "";
+      seatInput.value = "";
+      holdInput.value = "";
+      app.dataset.customerId = customerId;
+      app.dataset.customerName = "";
+      app.dataset.customerEmail = "";
+      app.dataset.literatiActive = "false";
+      draftKey = `kopizina-booking-${app.dataset.bookingActor}-${customerId || "none"}`;
+      if (customerId) {
+        try {
+          const params = new URLSearchParams({ customer_id: customerId });
+          const data = await fetchJson(`${app.dataset.customerContextUrl}?${params}`, { credentials: "same-origin" });
+          if (sequence !== customerContextSequence) return;
+          app.dataset.customerName = data.name;
+          app.dataset.customerEmail = data.email;
+          app.dataset.literatiActive = String(data.literati_active);
+        } catch (error) {
+          if (sequence !== customerContextSequence) return;
+          showStageError(error.message, stageIndex("customer"));
+          return;
+        }
+      }
+      updateTicket();
+      saveDraft();
+      await loadMonth();
     } else if (event.target.matches("[data-seat-fallback]") && seatInput.value) {
       const button = $(`.floor-seat[data-seat-id='${CSS.escape(seatInput.value)}']`);
       if (button) await selectSeat(button);
@@ -442,7 +673,14 @@
     loadMonth();
   }));
   $$(".floor-seat").forEach((button) => button.addEventListener("click", () => selectSeat(button)));
-  $("[data-open-review]").addEventListener("click", () => {
+  $$("[data-stage-next]").forEach((button) => button.addEventListener("click", advanceStage));
+  $$("[data-stage-back]").forEach((button) => button.addEventListener("click", () => showStage(activeStage - 1)));
+  $$("[data-stage-jump]").forEach((button) => button.addEventListener("click", () => {
+    const target = stageIndex(button.dataset.stageJump);
+    if (target >= 0 && target < activeStage) showStage(target);
+  }));
+  $("[data-open-review]").addEventListener("click", (event) => {
+    event.preventDefault();
     if (!validateBeforeReview()) return;
     updateTicket();
     fillReview();
@@ -450,9 +688,10 @@
   });
   $("[data-close-review]").addEventListener("click", () => dialog.close());
   $("[data-release-hold]").addEventListener("click", async () => {
+    selectionVersion += 1;
     await releaseHold(true);
     seatInput.value = "";
-    setTicket("seat", "Choose from floor plan");
+    updateTicket();
     await fetchSeats();
   });
   $("[data-confirm-submit]").addEventListener("click", (event) => {
@@ -461,8 +700,11 @@
       dialog.close();
     } else {
       try { sessionStorage.removeItem(draftKey); } catch (_) { /* ignore */ }
-      event.currentTarget.disabled = true;
-      event.currentTarget.textContent = "Sending request…";
+      const button = event.currentTarget;
+      window.setTimeout(() => {
+        button.disabled = true;
+        button.textContent = "Sending request…";
+      }, 0);
     }
   });
   form.addEventListener("submit", (event) => {
@@ -470,11 +712,14 @@
   });
 
   restoreDraft();
+  const invalidStage = stages.findIndex((stage) => stage.querySelector(".form-error"));
+  showStage(invalidStage >= 0 ? invalidStage : 0, false);
   if (dateInput.value) {
     const [year, month] = dateInput.value.split("-").map(Number);
     viewMonth = new Date(year, month - 1, 1);
   }
   updateTicket();
+  document.documentElement.classList.add("has-booking-js");
   loadMonth().then(() => {
     if (dateInput.value) loadSlots().then(() => {
       if (seatInput.value && !holdInput.value) {

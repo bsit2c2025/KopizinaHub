@@ -19,6 +19,8 @@ htmlcov/
 # Local databases and generated Django files
 *.sqlite3
 *.sqlite3-journal
+*.db
+*.db-journal
 staticfiles/
 
 # Generated archives and packaged exports (at any directory depth)
@@ -26,9 +28,33 @@ staticfiles/
 *.tar
 *.tar.gz
 *.tgz
+*.dump
+*.sql
+*.sql.gz
+*.bak
+*.backup
+
+# Local uploads, logs, and private keys
+/media/
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Editors and operating systems
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
+
+# Project documentation
+docs
+
+# School documents
+school_docs/
+
+.cursor/
+
+# Codex session notes
+codex-session-*.md

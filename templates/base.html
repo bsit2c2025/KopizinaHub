@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
   <link rel="stylesheet" href="{% static 'css/components.css' %}">
   <link rel="stylesheet" href="{% static 'css/operations.css' %}">
-  <script defer src="{% static 'js/site.js' %}"></script>
+  <script defer src="{% static 'js/site.js' %}?v=confirmation-close-20261206"></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -33,7 +33,7 @@
           <a href="{% url 'profile' %}">My profile</a>
         {% elif user.is_staff_member or user.is_superuser %}
           <a href="{% url 'operations:dashboard' %}">Staff workspace</a>
-          {% if user.is_floor_manager %}<a href="{% url 'operations:floor' %}">Floor plan</a>{% endif %}
+          {% if user.is_floor_manager or user.is_superuser %}<a href="{% url 'operations:floor' %}">Floor plan</a>{% endif %}
           {% if user.is_superuser %}<a href="{% url 'administration:dashboard' %}">Administration</a>{% endif %}
         {% else %}
           <a href="{% url 'accounts:signup' %}">Become a member</a>

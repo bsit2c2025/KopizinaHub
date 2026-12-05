@@ -16,3 +16,7 @@ def home(request):
             "rate_groups": RATE_GROUPS,
         },
     )
+
+
+def not_found(request, exception):
+    return render(request, "404.html", status=404)

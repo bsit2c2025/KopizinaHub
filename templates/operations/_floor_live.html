@@ -1,0 +1,148 @@
+<section class="card floor-overview" aria-labelledby="floor-overview-title">
+  <div class="split floor-overview__heading">
+    <div><h2 id="floor-overview-title">Seat status at {{ status_time|time:"g:i A" }}</h2><p class="muted">{% if visit_date == today %}Live counts for today.{% else %}Projected counts at the same local time on the selected date.{% endif %} Reserved includes active five-minute holds.</p></div>
+    <p class="floor-ending-summary"><strong data-ending-count>{{ ending_soon_count }}</strong> visits ending within 30 minutes</p>
+  </div>
+  <dl class="floor-counts" aria-label="Seat availability">
+    {% for metric in floor_metrics %}<div class="floor-count floor-count--{{ metric.key }}"><dt>{{ metric.label }}</dt><dd>{{ metric.count }}</dd></div>{% endfor %}
+  </dl>
+  <div class="seat-zones">
+    {% for row in seat_rows %}
+      <article class="seat-card seat-card--{{ row.state }}">
+        <div class="split">
+          <span class="seat-code">{{ row.seat.code }}</span>
+          {% if row.state == "off" %}<span class="badge badge--neutral">Out of service</span>
+          {% elif row.state == "cleaning" %}<span class="badge badge--warning">Needs cleaning</span>
+          {% elif row.state == "occupied" %}<span class="badge badge--error">Occupied</span>
+          {% elif row.state == "reserved" and row.current_holds %}<span class="badge badge--warning">Temporarily held</span>
+          {% elif row.state == "reserved" %}<span class="badge badge--warning">Reserved</span>
+          {% else %}<span class="badge badge--success">Open</span>{% endif %}
+        </div>
+        <div class="floor-seat-bookings">
+          <small>{{ row.seat.get_zone_display }} · capacity {{ row.seat.capacity }}</small>
+          {% for booking in row.bookings %}
+            <p><strong>{{ booking.start_time|time:"g:i A" }}–{{ booking.end_time|time:"g:i A" }}</strong> · {{ booking.get_status_display }}<br>{{ booking.customer.get_full_name|default:booking.customer.email }}</p>
+          {% endfor %}
+          {% for hold in row.holds %}
+            <p><strong>Temporary hold</strong> · {{ hold.customer.get_full_name|default:hold.customer.email }}<br><small>Until {{ hold.expires_at|date:"g:i:s A" }}</small></p>
+          {% endfor %}
+        </div>
+        <form method="post" action="{% url 'operations:toggle_seat' row.seat.pk %}">
+          {% csrf_token %}<input type="hidden" name="date" value="{{ visit_date|date:'Y-m-d' }}">
+          <button class="btn btn--surface btn--sm" type="submit" data-floor-focus-key="seat-{{ row.seat.pk }}"{% if row.seat.is_active and not row.seat.needs_cleaning and row.bookings %} disabled title="Seat has an active reservation for this date"{% endif %}>{% if row.seat.needs_cleaning %}Mark cleaned{% elif row.seat.is_active %}Take out of service{% else %}Return to service{% endif %}</button>
+        </form>
+      </article>
+    {% empty %}
+      <div class="empty-state">No seats have been added. Ask a superuser to configure the floor inventory.</div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="floor-queues" aria-label="Reservation priorities">
+  <div class="floor-queue">
+    <div class="split"><h2>Needs action</h2><span class="badge badge--warning">{{ action_rows|length }}</span></div>
+    {% if action_rows %}
+      <ul class="floor-queue__list">
+        {% for row in action_rows %}
+          <li class="floor-queue__item">
+            <a class="floor-queue__link" href="#reservation-{{ row.reservation.pk }}" data-floor-open-ticket>
+              <strong class="tabular">{{ row.reservation.reference }} · {{ row.reservation.start_time|time:"g:i A" }}</strong>
+              <span>{{ row.reservation.customer.get_full_name|default:row.reservation.customer.email }}</span>
+            </a>
+            <span class="badge{% if row.reservation.status == 'pending' %} badge--warning{% else %} badge--error{% endif %}">{% if row.reservation.status == "pending" %}Pending review{% else %}Past scheduled end{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="muted">No reservations need action for this date.</p>{% endif %}
+  </div>
+  <div class="floor-queue">
+    <div class="split"><h2>Arriving next</h2><span class="badge badge--neutral">{{ arrival_rows|length }}</span></div>
+    <p class="form-help">{% if visit_date == today %}Next 60 minutes from now.{% elif visit_date > today %}Next 60 minutes starting at {{ status_time|time:"g:i A" }} on this date.{% else %}No upcoming arrivals on a past date.{% endif %}</p>
+    {% if arrival_rows %}
+      <ul class="floor-queue__list">
+        {% for row in arrival_rows %}
+          <li class="floor-queue__item">
+            <a class="floor-queue__link" href="#reservation-{{ row.reservation.pk }}" data-floor-open-ticket>
+              <strong class="tabular">{{ row.reservation.start_time|time:"g:i A" }} · {{ row.reservation.reference }}</strong>
+              <span>{{ row.reservation.customer.get_full_name|default:row.reservation.customer.email }}{% if row.reservation.seat %} · {{ row.reservation.seat.code }}{% else %} · Seat needed{% endif %}</span>
+            </a>
+            <span class="badge badge--neutral">{{ row.reservation.get_status_display }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="muted">No arrivals in this window.</p>{% endif %}
+  </div>
+</section>
+
+<section class="card floor-requests">
+  <div class="split">
+    <div><h2>Tickets and reservation actions</h2><p class="muted">Select a reservation from either priority list to jump to its ticket and available actions.</p></div>
+    <a href="{% url 'operations:reservations' %}">Open all reservation records</a>
+  </div>
+  {% if booking_rows %}
+    <div class="floor-booking-list">
+      {% for row in booking_rows %}
+        <article class="floor-booking" id="reservation-{{ row.reservation.pk }}" data-floor-booking>
+          <div class="floor-booking__details">
+            <div class="split floor-booking__title">
+              <strong class="tabular">{{ row.reservation.reference }}</strong>
+              <span class="badge{% if row.reservation.status == 'checked_in' %} badge--success{% elif row.reservation.status == 'pending' %} badge--warning{% else %} badge--neutral{% endif %}">{{ row.reservation.get_status_display }}</span>
+            </div>
+            <p>{{ row.reservation.customer.get_full_name|default:row.reservation.customer.email }} · {{ row.reservation.get_pass_type_display }} · party of {{ row.reservation.party_size }}</p>
+            <small class="muted">{{ row.reservation.visit_date }} · {{ row.reservation.start_time|time:"g:i A" }}–{{ row.reservation.end_time|time:"g:i A" }}{% if row.reservation.seat %} · {{ row.reservation.seat.code }}{% endif %}</small>
+            <details class="floor-ticket-details" data-floor-ticket-details>
+              <summary>View ticket details</summary>
+              <dl class="floor-ticket-meta">
+                <div><dt>Guest</dt><dd>{{ row.reservation.customer.get_full_name|default:row.reservation.customer.email }}</dd></div>
+                <div><dt>Email</dt><dd>{{ row.reservation.customer.email }}</dd></div>
+                {% if row.reservation.customer.profile.phone %}<div><dt>Phone</dt><dd>{{ row.reservation.customer.profile.phone }}</dd></div>{% endif %}
+                <div><dt>Visit</dt><dd>{{ row.reservation.visit_date }} · {{ row.reservation.start_time|time:"g:i A" }}–{{ row.reservation.end_time|time:"g:i A" }}</dd></div>
+                <div><dt>Seat</dt><dd>{% if row.reservation.seat %}{{ row.reservation.seat.code }} · {{ row.reservation.seat.get_zone_display }}{% else %}Not assigned{% endif %}</dd></div>
+                <div><dt>Payment</dt><dd>{{ row.reservation.get_payment_status_display }}</dd></div>
+              </dl>
+              {% if row.reservation.customer_notes %}<p><strong>Customer note:</strong> {{ row.reservation.customer_notes }}</p>{% endif %}
+              {% if row.reservation.staff_notes %}<p><strong>Staff note:</strong> {{ row.reservation.staff_notes }}</p>{% endif %}
+              {% if row.reservation.cancellation_reason %}<p><strong>Cancellation reason:</strong> {{ row.reservation.cancellation_reason }}</p>{% endif %}
+            </details>
+            {% if row.reservation.status == 'checked_in' and row.end_timestamp %}
+              <div class="floor-visit-timer" data-visit-timer data-ends-at="{{ row.end_timestamp }}">
+                <span data-ending-badge class="badge badge--warning"{% if not row.ending_soon %} hidden{% endif %}>Ending soon</span>
+                <span data-countdown-text>Calculating remaining time</span>
+              </div>
+            {% endif %}
+          </div>
+          <div class="floor-booking__actions">
+            {% if row.form %}
+              <div class="floor-lifecycle-actions">
+                <form method="post" action="{% url 'operations:assign_seat' row.reservation.pk %}" class="seat-assign">
+                  {% csrf_token %}<input type="hidden" name="date" value="{{ visit_date|date:'Y-m-d' }}">
+                  <div class="form-field"><label for="{{ row.form.seat.id_for_label }}">{% if row.reservation.status == "confirmed" %}Reassign seat{% else %}Assign seat{% endif %}</label>{{ row.form.seat }}{% for error in row.form.seat.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</div>
+                  <button class="btn btn--primary" type="submit" data-floor-focus-key="assign-{{ row.reservation.pk }}">{% if row.reservation.status == "pending" %}Assign and confirm{% elif row.reservation.seat %}Save reassignment{% else %}Assign seat{% endif %}</button>
+                </form>
+                {% if row.reservation.status == "confirmed" and row.reservation.seat %}
+                  <form method="post" action="{% url 'operations:check_in_visit' row.reservation.pk %}">
+                    {% csrf_token %}<input type="hidden" name="date" value="{{ visit_date|date:'Y-m-d' }}">
+                    <button class="btn btn--secondary" type="submit" data-floor-focus-key="check-in-{{ row.reservation.pk }}">Check in guest</button>
+                  </form>
+                {% endif %}
+                {% if row.no_show_eligible %}
+                  <form method="post" action="{% url 'operations:mark_no_show' row.reservation.pk %}">
+                    {% csrf_token %}<input type="hidden" name="date" value="{{ visit_date|date:'Y-m-d' }}">
+                    <button class="btn btn--surface" type="submit" data-floor-focus-key="no-show-{{ row.reservation.pk }}">Mark no-show</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% elif row.reservation.status == 'checked_in' %}
+              <form method="post" action="{% url 'operations:complete_visit' row.reservation.pk %}">
+                {% csrf_token %}<input type="hidden" name="date" value="{{ visit_date|date:'Y-m-d' }}">
+                <button class="btn btn--surface" type="submit" data-floor-focus-key="complete-{{ row.reservation.pk }}">Mark completed</button>
+              </form>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">No reservations are recorded for this date.</div>
+  {% endif %}
+</section>

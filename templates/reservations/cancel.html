@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Cancel reservation {{ reservation.reference }} · Kopizina{% endblock %}
+{% block content %}
+<div class="container section">
+  <header class="page-heading">
+    <div><h1>Cancel reservation?</h1><p>Tell the floor team why you’re cancelling so they can update the request.</p></div>
+  </header>
+  <section class="card form-card" aria-labelledby="cancellation-details-heading">
+    <h2 id="cancellation-details-heading">Reservation {{ reservation.reference }}</h2>
+    <p>{{ reservation.visit_date|date:"D, M j, Y" }}{% if reservation.start_time %} · {{ reservation.start_time|time:"g:i A" }}–{{ reservation.end_time|time:"g:i A" }}{% endif %}</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_fields.html" with form=form %}
+      <div class="cluster">
+        <button class="btn btn--danger" type="submit">Confirm cancellation</button>
+        <a class="btn btn--surface" href="{% url 'reservations:list' %}">Keep reservation</a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

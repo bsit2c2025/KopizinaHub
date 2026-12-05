@@ -1,21 +1,34 @@
+import json
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Q, Sum
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from accounts.access import floor_manager_required, staff_required
 from accounts.models import Profile, User
 from operations.forms import BalanceChangeForm, InventoryAdjustmentForm, InventoryItemForm, StaffSelfProfileForm
 from operations.models import AttendanceRecord, InventoryItem, InventoryMovement, StaffProfile
-from reservations.forms import SeatAssignmentForm, StaffReservationForm
-from reservations.models import LoyaltyAccount, PassTransaction, Reservation, Seat
+from reservations.forms import SeatAssignmentForm, StaffBookingForm, StaffReservationForm
+from reservations.models import LoyaltyAccount, PassTransaction, Reservation, Seat, SeatHold
 from reservations.services import record_loyalty_change, record_pass_change
+from reservations.views import (
+    _add_validation_errors,
+    _booking_context,
+    create_seat_hold,
+    reservation_availability_for_customer,
+)
+
+NO_SHOW_GRACE = timedelta(minutes=15)
 
 
 def _staff_user_queryset():
@@ -75,6 +88,20 @@ def reservation_list(request):
 
 @staff_required
 def reservation_create(request):
+    if request.user.is_superuser or request.user.is_floor_manager:
+        customer_id = request.POST.get("customer") if request.method == "POST" else request.GET.get("customer")
+        customer = User.objects.filter(
+            pk=customer_id, role=User.Role.CUSTOMER, is_active=True
+        ).first() if customer_id else None
+        form = StaffBookingForm(request.POST or None, customer=customer, hold_owner=request.user)
+        if request.method == "POST" and form.is_valid():
+            return _save_staff_booking(request, form)
+        return render(
+            request,
+            "reservations/form.html",
+            _booking_context(request, form, "Add reservation", booking_customer=customer, staff_mode=True),
+        )
+
     form = StaffReservationForm(
         request.POST or None,
         allow_seat=request.user.is_floor_manager or request.user.is_superuser,
@@ -96,6 +123,26 @@ def reservation_create(request):
 @staff_required
 def reservation_edit(request, pk):
     reservation = get_object_or_404(Reservation.objects.select_related("customer", "seat"), pk=pk)
+    if (
+        (request.user.is_superuser or request.user.is_floor_manager)
+        and reservation.pass_type != Reservation.PassType.HALF_DAY
+    ):
+        customer_id = request.POST.get("customer") if request.method == "POST" else request.GET.get("customer")
+        customer = User.objects.filter(
+            pk=customer_id, role=User.Role.CUSTOMER, is_active=True
+        ).first() if customer_id else reservation.customer
+        form = StaffBookingForm(request.POST or None, instance=reservation, customer=customer, hold_owner=request.user)
+        if request.method == "POST" and form.is_valid():
+            return _save_staff_booking(request, form, reservation)
+        return render(
+            request,
+            "reservations/form.html",
+            _booking_context(
+                request, form, f"Edit {reservation.reference}",
+                reservation, booking_customer=customer, staff_mode=True,
+            ),
+        )
+
     old_date, old_seat = reservation.visit_date, reservation.seat
     can_assign_seats = request.user.is_floor_manager or request.user.is_superuser
     form = StaffReservationForm(request.POST or None, instance=reservation, allow_seat=can_assign_seats)
@@ -119,6 +166,148 @@ def reservation_edit(request, pk):
     return render(request, "operations/reservation_form.html", {"form": form, "page_title": f"Edit {reservation.reference}", "reservation": reservation})
 
 
+def _save_staff_booking(request, form, existing=None):
+    customer = form.cleaned_data["customer"]
+    seat = form.cleaned_data.get("seat")
+    original = form.original_booking
+    unchanged = bool(
+        original
+        and original["customer_id"] == customer.pk
+        and original["seat_id"] == (seat.pk if seat else None)
+        and original["visit_date"] == form.cleaned_data["visit_date"]
+        and original["start_time"] == form.cleaned_data["start_time"]
+        and original["end_time"] == form.cleaned_data["end_time"]
+        and original["pass_type"] == form.cleaned_data["pass_type"]
+        and original["party_size"] == form.cleaned_data["party_size"]
+    )
+    with transaction.atomic():
+        hold = None
+        if seat and not unchanged:
+            hold = SeatHold.objects.select_for_update().filter(
+                customer=customer,
+                held_by=request.user,
+                token=form.cleaned_data.get("hold_token"),
+                expires_at__gt=timezone.now(),
+            ).first()
+            if not hold or hold.seat_id != seat.pk:
+                form.add_error("seat", "Your seat hold expired. Select the seat again to continue.")
+            else:
+                Seat.objects.select_for_update().get(pk=hold.seat_id)
+        if form.errors:
+            return render(
+                request,
+                "reservations/form.html",
+                _booking_context(
+                    request, form,
+                    f"Edit {existing.reference}" if existing else "Add reservation",
+                    existing, booking_customer=customer, staff_mode=True,
+                ),
+            )
+        reservation = form.save(commit=False)
+        reservation.assigned_by = request.user if seat and (
+            not existing or existing.seat_id != seat.pk or existing.customer_id != customer.pk
+        ) else (
+            existing.assigned_by if existing and seat else None
+        )
+        try:
+            with transaction.atomic():
+                reservation.full_clean()
+                reservation.save()
+                form.save_m2m()
+        except ValidationError as exc:
+            _add_validation_errors(form, exc)
+            return render(
+                request,
+                "reservations/form.html",
+                _booking_context(
+                    request, form,
+                    f"Edit {existing.reference}" if existing else "Add reservation",
+                    existing, booking_customer=customer, staff_mode=True,
+                ),
+            )
+        except IntegrityError:
+            form.add_error("seat", "This seat is already reserved during that time.")
+            return render(
+                request,
+                "reservations/form.html",
+                _booking_context(
+                    request, form,
+                    f"Edit {existing.reference}" if existing else "Add reservation",
+                    existing, booking_customer=customer, staff_mode=True,
+                ),
+            )
+        if hold:
+            hold.delete()
+    messages.success(request, f"Reservation {reservation.reference} was saved.")
+    return redirect("operations:reservations")
+
+
+def _active_booking_customer(customer_id):
+    if not str(customer_id or "").isdecimal():
+        return None
+    return User.objects.filter(
+        pk=int(customer_id), role=User.Role.CUSTOMER, is_active=True
+    ).first()
+
+
+@floor_manager_required
+@require_GET
+def staff_reservation_availability(request):
+    customer = _active_booking_customer(request.GET.get("customer_id"))
+    if not customer:
+        return JsonResponse({"error": "Choose an active customer."}, status=400)
+    return reservation_availability_for_customer(request, customer)
+
+
+@floor_manager_required
+@require_GET
+def booking_customer_context(request):
+    customer = _active_booking_customer(request.GET.get("customer_id"))
+    if not customer:
+        return JsonResponse({"error": "Choose an active customer."}, status=400)
+    profile = getattr(customer, "profile", None)
+    literati_active = bool(
+        profile and profile.literati_expires_on
+        and profile.literati_expires_on >= timezone.localdate()
+    )
+    return JsonResponse({
+        "name": customer.get_full_name() or customer.email,
+        "email": customer.email,
+        "literati_active": literati_active,
+    })
+
+
+@floor_manager_required
+@require_POST
+def staff_reservation_hold(request):
+    try:
+        payload = json.loads(request.body or "{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Choose a valid customer, date, time, and seat."}, status=400)
+    if not isinstance(payload, dict):
+        return JsonResponse({"error": "Choose a valid customer, date, time, and seat."}, status=400)
+    customer = _active_booking_customer(payload.get("customer_id"))
+    if not customer:
+        return JsonResponse({"error": "Choose an active customer."}, status=400)
+    return create_seat_hold(customer, payload, hold_owner=request.user)
+
+
+@floor_manager_required
+@require_POST
+def staff_reservation_release_hold(request):
+    try:
+        payload = json.loads(request.body or "{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Choose a valid customer."}, status=400)
+    if not isinstance(payload, dict):
+        return JsonResponse({"error": "Choose a valid customer."}, status=400)
+    customer = _active_booking_customer(payload.get("customer_id"))
+    if not customer:
+        return JsonResponse({"error": "Choose an active customer."}, status=400)
+    SeatHold.objects.filter(customer=customer, held_by=request.user).delete()
+    return JsonResponse({"released": True})
+
+
 @staff_required
 @require_POST
 def reservation_delete(request, pk):
@@ -128,6 +317,7 @@ def reservation_delete(request, pk):
         return redirect("operations:reservations")
     reservation.status = Reservation.Status.CANCELLED
     reservation.save(update_fields=["status", "updated_at"])
+    SeatHold.objects.filter(customer=reservation.customer).delete()
     messages.success(request, f"Reservation {reservation.reference} was cancelled and retained in the record history.")
     return redirect("operations:reservations")
 
@@ -340,26 +530,163 @@ def inventory_adjust(request, pk):
 def floor(request):
     today = timezone.localdate()
     visit_date = parse_date(request.GET.get("date", "")) or today
-    active_seats = Seat.objects.all().order_by("zone", "code")
-    bookings = Reservation.objects.filter(
-        visit_date=visit_date,
-        status__in=[Reservation.Status.PENDING, Reservation.Status.CONFIRMED, Reservation.Status.CHECKED_IN],
-    ).select_related("customer", "seat").order_by("created_at")
-    seat_assignments = {}
-    for booking in bookings:
-        if booking.seat_id:
-            seat_assignments.setdefault(booking.seat_id, []).append(booking)
-    seat_rows = [{"seat": seat, "bookings": seat_assignments.get(seat.pk, [])} for seat in active_seats]
-    booking_rows = [
-        {"reservation": booking, "form": SeatAssignmentForm(instance=booking)}
-        for booking in bookings
-        if booking.status in {Reservation.Status.PENDING, Reservation.Status.CONFIRMED}
-    ]
-    return render(
-        request,
-        "operations/floor.html",
-        {"seat_rows": seat_rows, "bookings": bookings, "booking_rows": booking_rows, "visit_date": visit_date, "today": today},
+    context = _floor_context(visit_date, today)
+    context["floor_refresh_url"] = reverse("operations:floor_snapshot")
+    return render(request, "operations/floor.html", context)
+
+
+def _floor_context(visit_date, today=None):
+    today = today or timezone.localdate()
+    now = timezone.now()
+    status_time = timezone.localtime(now).time()
+    active_seats = list(Seat.objects.all().order_by("zone", "code"))
+    bookings = list(
+        Reservation.objects.filter(visit_date=visit_date)
+        .select_related("customer", "seat")
+        .order_by("start_time", "created_at")
     )
+    holds = list(
+        SeatHold.objects.filter(visit_date=visit_date, expires_at__gt=now)
+        .select_related("customer", "held_by", "seat")
+        .order_by("expires_at")
+    )
+    seat_assignments = {}
+    current_assignments = {}
+    seat_holds = {}
+    current_holds = {}
+    blocking_statuses = {Reservation.Status.PENDING, Reservation.Status.CONFIRMED, Reservation.Status.CHECKED_IN}
+    for booking in bookings:
+        if booking.seat_id and booking.status in blocking_statuses:
+            seat_assignments.setdefault(booking.seat_id, []).append(booking)
+            if (
+                not booking.start_time
+                or not booking.end_time
+                or booking.start_time <= status_time < booking.end_time
+            ):
+                current_assignments.setdefault(booking.seat_id, []).append(booking)
+    for hold in holds:
+        seat_holds.setdefault(hold.seat_id, []).append(hold)
+        if hold.start_time <= status_time < hold.end_time:
+            current_holds.setdefault(hold.seat_id, []).append(hold)
+
+    seat_rows = []
+    for seat in active_seats:
+        current_bookings = current_assignments.get(seat.pk, [])
+        if not seat.is_active:
+            state = "off"
+        elif seat.needs_cleaning:
+            state = "cleaning"
+        elif any(booking.status == Reservation.Status.CHECKED_IN for booking in current_bookings):
+            state = "occupied"
+        elif current_bookings or current_holds.get(seat.pk):
+            state = "reserved"
+        else:
+            state = "open"
+        seat_rows.append({
+            "seat": seat,
+            "bookings": seat_assignments.get(seat.pk, []),
+            "holds": seat_holds.get(seat.pk, []),
+            "current_holds": current_holds.get(seat.pk, []),
+            "state": state,
+        })
+
+    state_counts = {
+        state: sum(row["state"] == state for row in seat_rows)
+        for state in ("open", "reserved", "occupied", "cleaning", "off")
+    }
+    time_label = "now" if visit_date == today else "at selected time"
+    floor_metrics = [
+        {"key": "open", "label": f"Open {time_label}", "count": state_counts["open"]},
+        {"key": "reserved", "label": f"Reserved {time_label}", "count": state_counts["reserved"]},
+        {"key": "occupied", "label": f"Occupied {time_label}", "count": state_counts["occupied"]},
+        {"key": "cleaning", "label": "Needs cleaning", "count": state_counts["cleaning"]},
+        {"key": "off", "label": "Out of service", "count": state_counts["off"]},
+    ]
+
+    booking_rows = []
+    for booking in bookings:
+        start_at = (
+            timezone.make_aware(datetime.combine(booking.visit_date, booking.start_time))
+            if booking.start_time else None
+        )
+        end_at = (
+            timezone.make_aware(datetime.combine(booking.visit_date, booking.end_time))
+            if booking.end_time else None
+        )
+        no_show_eligible = bool(
+            booking.status in {Reservation.Status.PENDING, Reservation.Status.CONFIRMED}
+            and start_at is not None
+            and now >= start_at + NO_SHOW_GRACE
+        )
+        booking_rows.append({
+            "reservation": booking,
+            "form": SeatAssignmentForm(instance=booking)
+            if booking.status in {Reservation.Status.PENDING, Reservation.Status.CONFIRMED} else None,
+            "start_at": start_at,
+            "end_at": end_at,
+            "end_timestamp": int(end_at.timestamp()) if end_at else "",
+            "ending_soon": bool(
+                end_at and booking.status == Reservation.Status.CHECKED_IN
+                and 0 < (end_at - now).total_seconds() <= 1800
+            ),
+            "no_show_eligible": no_show_eligible,
+        })
+        if booking_rows[-1]["form"]:
+            booking_rows[-1]["form"].fields["seat"].widget.attrs["data-floor-focus-key"] = (
+                f"seat-select-{booking.pk}"
+            )
+
+    selected_time = timezone.make_aware(datetime.combine(visit_date, status_time))
+    arrival_start = now if visit_date == today else selected_time
+    arrival_end = arrival_start + timedelta(minutes=60)
+    arrival_rows = [
+        row for row in booking_rows
+        if visit_date >= today
+        and row["reservation"].status in {Reservation.Status.PENDING, Reservation.Status.CONFIRMED}
+        and row["start_at"] is not None
+        and arrival_start <= row["start_at"] <= arrival_end
+    ]
+    action_time = now if visit_date == today else selected_time
+    action_rows = [
+        row for row in booking_rows
+        if row["reservation"].status == Reservation.Status.PENDING
+        or row["no_show_eligible"]
+        or (
+            row["reservation"].status == Reservation.Status.CHECKED_IN
+            and row["end_at"] is not None
+            and row["end_at"] <= action_time
+        )
+    ]
+    return {
+        "seat_rows": seat_rows,
+        "bookings": bookings,
+        "booking_rows": booking_rows,
+        "floor_metrics": floor_metrics,
+        "status_time": status_time,
+        "arrival_rows": arrival_rows,
+        "arrival_start": arrival_start,
+        "arrival_end": arrival_end,
+        "action_rows": action_rows,
+        "ending_soon_count": sum(row["ending_soon"] for row in booking_rows),
+        "visit_date": visit_date,
+        "today": today,
+    }
+
+
+@floor_manager_required
+@require_GET
+def floor_snapshot(request):
+    today = timezone.localdate()
+    visit_date = parse_date(request.GET.get("date", "")) or today
+    context = _floor_context(visit_date, today)
+    html = render_to_string("operations/_floor_live.html", context, request=request)
+    return JsonResponse({"html": html})
+
+
+def _floor_redirect(request):
+    visit_date = parse_date(request.POST.get("date", ""))
+    url = reverse("operations:floor")
+    return f"{url}?date={visit_date.isoformat()}" if visit_date else url
 
 
 @floor_manager_required
@@ -369,10 +696,10 @@ def assign_seat(request, pk):
         reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
         if reservation.status not in {Reservation.Status.PENDING, Reservation.Status.CONFIRMED}:
             messages.error(request, "Only pending or confirmed reservations can receive a seat assignment.")
-            return redirect("operations:floor")
+            return redirect(_floor_redirect(request))
         if reservation.visit_date < timezone.localdate():
             messages.error(request, "Past reservations cannot receive a new seat assignment.")
-            return redirect("operations:floor")
+            return redirect(_floor_redirect(request))
         form = SeatAssignmentForm(request.POST, instance=reservation)
         if form.is_valid():
             reservation = form.save(commit=False)
@@ -387,13 +714,87 @@ def assign_seat(request, pk):
                 messages.success(request, f"Seat {reservation.seat.code} assigned to {reservation.reference}.")
         else:
             messages.error(request, "Seat assignment failed: " + "; ".join(form.errors.get("seat", ["check the seat and party size"])))
-    return redirect("operations:floor")
+    return redirect(_floor_redirect(request))
+
+
+@floor_manager_required
+@require_POST
+def check_in_visit(request, pk):
+    with transaction.atomic():
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if reservation.status != Reservation.Status.CONFIRMED:
+            messages.error(request, "Only a confirmed reservation can be checked in.")
+        elif reservation.visit_date < timezone.localdate():
+            messages.error(request, "Past reservations cannot be checked in.")
+        elif not reservation.seat_id:
+            messages.error(request, "Assign a seat before checking in this reservation.")
+        else:
+            try:
+                reservation.status = Reservation.Status.CHECKED_IN
+                reservation.assigned_by = request.user
+                reservation.save(update_fields=["status", "assigned_by", "updated_at"])
+            except IntegrityError:
+                messages.error(request, "The seat changed during check-in. Refresh and try again.")
+            else:
+                messages.success(request, f"Reservation {reservation.reference} was checked in.")
+    return redirect(_floor_redirect(request))
+
+
+@floor_manager_required
+@require_POST
+def complete_visit(request, pk):
+    with transaction.atomic():
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        if reservation.status != Reservation.Status.CHECKED_IN:
+            messages.error(request, "Only a checked-in visit can be marked completed.")
+        else:
+            reservation.status = Reservation.Status.COMPLETED
+            reservation.save(update_fields=["status", "updated_at"])
+            if reservation.seat_id:
+                reservation.seat.needs_cleaning = True
+                reservation.seat.save(update_fields=["needs_cleaning"])
+            messages.success(request, f"Visit {reservation.reference} was marked completed.")
+    return redirect(_floor_redirect(request))
+
+
+@floor_manager_required
+@require_POST
+def mark_no_show(request, pk):
+    with transaction.atomic():
+        reservation = get_object_or_404(Reservation.objects.select_for_update(), pk=pk)
+        start_at = (
+            timezone.make_aware(datetime.combine(reservation.visit_date, reservation.start_time))
+            if reservation.start_time else None
+        )
+        if reservation.status not in {Reservation.Status.PENDING, Reservation.Status.CONFIRMED}:
+            messages.error(request, "Only a pending or confirmed reservation can be marked no-show.")
+        elif reservation.visit_date < timezone.localdate():
+            messages.error(request, "Past reservations cannot be marked no-show.")
+        elif not start_at or timezone.now() < start_at + NO_SHOW_GRACE:
+            messages.error(request, "The no-show grace period has not expired.")
+        else:
+            reservation.status = Reservation.Status.NO_SHOW
+            reservation.assigned_by = request.user
+            reservation.save(update_fields=["status", "assigned_by", "updated_at"])
+            SeatHold.objects.filter(
+                customer=reservation.customer,
+                seat=reservation.seat,
+                visit_date=reservation.visit_date,
+            ).delete()
+            messages.success(request, f"Reservation {reservation.reference} was marked no-show.")
+    return redirect(_floor_redirect(request))
 
 
 @floor_manager_required
 @require_POST
 def toggle_seat(request, pk):
     seat = get_object_or_404(Seat, pk=pk)
+    if seat.needs_cleaning:
+        seat.needs_cleaning = False
+        seat.is_active = True
+        seat.save(update_fields=["needs_cleaning", "is_active"])
+        messages.success(request, f"{seat.code} is cleaned and available.")
+        return redirect(_floor_redirect(request))
     if seat.is_active:
         blocking = seat.reservations.filter(
             visit_date__gte=timezone.localdate(),
@@ -401,11 +802,11 @@ def toggle_seat(request, pk):
         ).exists()
         if blocking:
             messages.error(request, "This seat has an active reservation and cannot be taken out of service.")
-            return redirect("operations:floor")
+            return redirect(_floor_redirect(request))
     seat.is_active = not seat.is_active
     seat.save(update_fields=["is_active"])
     messages.success(request, f"{seat.code} is now {'available' if seat.is_active else 'out of service'}.")
-    return redirect("operations:floor")
+    return redirect(_floor_redirect(request))
 
 
 @staff_required

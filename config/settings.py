@@ -11,6 +11,7 @@ def env_bool(name, default=False):
 
 
 DEBUG = env_bool("DJANGO_DEBUG", True)
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or (
     "local-development-only-change-before-deployment" if DEBUG else ""
 )

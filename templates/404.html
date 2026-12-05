@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Page not found · KopizinaHub{% endblock %}
+{% block content %}
+<section class="container section not-found" aria-labelledby="not-found-title">
+  <div class="not-found__content">
+    <p class="not-found__number" aria-hidden="true">404</p>
+    <h1 class="not-found__title" id="not-found-title">We couldn’t find that page.</h1>
+    <p class="not-found__copy">The address may be out of date, or the page may have moved. Head back to Kopizina and find your way from there.</p>
+    <nav class="not-found__actions" aria-label="Recovery links">
+      <a class="btn btn--primary" href="{% url 'core:home' %}">Back to home</a>
+      <a class="btn btn--surface" href="{% url 'core:home' %}#passes">Explore spaces &amp; passes</a>
+    </nav>
+  </div>
+</section>
+{% endblock %}

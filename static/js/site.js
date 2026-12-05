@@ -77,7 +77,9 @@
 
   document.querySelectorAll("[data-confirmation-dialog]").forEach((dialog) => {
     if (typeof dialog.showModal === "function") dialog.showModal();
-    dialog.querySelector("[data-confirmation-close]")?.addEventListener("click", () => dialog.close());
+    dialog.querySelectorAll("[data-confirmation-close]").forEach((button) => {
+      button.addEventListener("click", () => dialog.close());
+    });
   });
 
   const navToggle = document.querySelector("[data-nav-toggle]");

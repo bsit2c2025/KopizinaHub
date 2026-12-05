@@ -28,6 +28,7 @@ Update this checklist as work lands. `[x]` means implemented and checked, `[~]` 
 ## Frontend and custom administration
 
 - [x] Build landing, authentication, reservation, customer profile, staff, floor, and administrator pages using the prototype and `docs/DESIGN.md`.
+- [x] Add a branded 404 recovery page with working home and pass-catalog links.
 - [x] Use the supplied Kopizina logo in the shared site and custom administrator workspace, with legible light- and dark-theme variants.
 - [~] Add accessible collapsed mobile navigation, responsive filter layouts, and reduced-motion support; confirm the changed layouts in a browser when available.
 - [x] Replace Django's built-in admin UI with an active-superuser-only business dashboard and account/seat management.
@@ -40,9 +41,28 @@ Update this checklist as work lands. `[x]` means implemented and checked, `[~]` 
 - [x] Add the supplied regular, special, all-day, unlimited, and Literati rates to one server-side catalog; preserve historical prices and legacy reservations.
 - [x] Add start/end time persistence, rate-specific duration/party rules, and active Literati membership pricing.
 - [x] Build a visual date calendar and time-slot availability that reflects saved reservations and open seat capacity.
-- [x] Let customers choose a physical seat on the floor plan; add server-side expiring holds and a visible countdown.
+- [x] Let customers choose a physical seat from an area-grouped picker with live availability/capacity, expiring holds, and a visible countdown.
 - [x] Add early inline validation, safe draft autosave, progress feedback, and a live sticky ticket summary.
-- [x] Add the pre-submit summary modal and post-save confirmation ticket with reference, calendar action, and modify/cancel links.
+- [x] Add the pre-submit summary modal and post-save confirmation ticket with reference, calendar action, and clear status/home navigation.
 - [x] Keep staff/superuser reservation tools aligned with the rate catalog and protect manual status, payment, and seat overrides.
 - [x] Test rate calculations, availability, expired/conflicting holds, booking confirmation, ownership, and edit/cancel permissions.
-- [ ] Review the booking flow at mobile, tablet, and desktop widths when a browser is available.
+- [x] Review the booking flow at mobile, tablet, and desktop widths in light and dark themes with synthetic accounts.
+
+## Reservation workflow improvements
+
+- [x] Add customer rate/date-time/seat/review stages with Back/Continue and completed-step navigation, preserved valid choices, and server-validated ticket submission.
+- [x] Keep the active progress indicator visible after phase changes and hide seat-hold status until a hold succeeds.
+- [x] Make “View full ticket” dismiss the saved-ticket confirmation modal.
+- [x] Add clear saved-ticket navigation to reservation status and the landing page.
+- [x] Remove direct modify/cancel actions from the saved confirmation ticket.
+- [x] Require a cancellation reason in the customer cancellation flow and show it to authorized staff.
+- [x] Route floor-manager and superuser bookings through the shared stages after selecting an active customer.
+- [x] Attribute staff-created seat holds separately from customer holds and retain customer-created pending status.
+- [x] Give the floor-manager board 60-second and manual refresh, ending-soon indicators, and manual checked-in visit completion.
+- [x] Make the floor-manager board prioritize live seat counts, next-hour arrivals, and reservations needing action.
+- [x] Add fast floor-manager ticket details, seat reassignment, confirmed-guest check-in, and manual completion actions.
+- [x] Enforce a four-record future reservation quota for pending and confirmed bookings and release temporary holds on cancellation.
+- [x] Add explicit seat cleaning after completed visits and a 15-minute no-show grace-period action for pending or confirmed arrivals.
+- [x] Add regression coverage for all seat zones, staff-on-behalf booking and hold isolation, manager permissions, and visit completion.
+- [x] Reproduce and fix the customer seat-selection HTTP 500: an empty `exclude_reservation_id` reached `.exclude(pk="")` and raised `ValueError`; blank optional IDs are ignored, with regression coverage for Student Bundle calendar/slot/seat availability and seat holds.
+- [x] Review the member/staff booking flow and floor board at 320, 390, 768, 1024, and 1440px in light and dark themes; stack the five-step staff progress labels at 320px to keep every step visible.
