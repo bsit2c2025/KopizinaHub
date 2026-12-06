@@ -35,6 +35,13 @@ docs/                    # Design guide and supplied prototype
 - Sales summaries use manually recorded reservation payment status. Pass and loyalty changes have append-only transaction history.
 - Keep JavaScript for progressive enhancement; authentication, authorization, validation, and persistence remain server-side.
 
+## Footer contact and social links
+
+- Keep the existing light/dark Kopizina logo in the shared footer.
+- Add a Contact us section with the supplied Lucena address, telephone, email, WhatsApp, and Messenger links.
+- Add a Social Media section with accessible circular icon links to the Kopizina Facebook and TikTok pages.
+- Link the landing-page Contact us action to the shared footer and keep the footer responsive with the established design tokens.
+
 ## Reservation rate and ticketing work
 
 1. **Rate catalog and records:** Add the prices supplied by the user as a single server-side catalog. Persist reservation start/end times and the selected seat; snapshot the amount so later rate changes do not rewrite history. Keep multi-day passes and annual membership as distinct access products.

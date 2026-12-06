@@ -21,6 +21,7 @@ Unauthenticated visitors cannot see customer or staff records. A customer cannot
 ## Required pages and behavior
 
 - `/`: responsive landing page following the supplied prototype and `docs/DESIGN.md`, including the user-provided Google Maps embed for Kopizina Learning Hub.
+- The landing page includes a Contact us link to the shared footer. The footer retains the Kopizina logo and provides the supplied address, contact channels, and labeled circular Facebook and TikTok links.
 - Unknown URLs render a branded 404 page in non-debug mode with a correct 404 response and clear links back home and to spaces and passes.
 - Shared customer/staff pages must remain usable from 320px mobile widths upward: keep desktop navigation visible, collapse it behind an accessible menu at 760px and below, let data tables scroll within their own region, and reflow forms, filters, and content grids without page-level horizontal overflow.
 - Shared site header and footer and the application administrator workspace: use the supplied `resources/logo.jpg` brand mark, cropped as transparent light/dark variants so it remains legible with either theme.
@@ -85,6 +86,7 @@ SQLite is the required database. Payment is recorded manually by staff; no onlin
 ## Acceptance criteria
 
 - All required pages render and internal navigation uses working named routes.
+- The landing-page Contact us link reaches footer contact details; the footer logo remains visible and the social links open the supplied Facebook and TikTok pages.
 - Unknown URLs return HTTP 404 with the branded recovery page when debug mode is disabled.
 - Guest signup creates a customer only, even if a crafted request includes a staff/admin role.
 - Customers cannot reach staff workflows, `/admin/`, or another customer’s records.

@@ -54,8 +54,26 @@ a:hover { color: var(--color-primary); }
 .account-label { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .site-footer { margin-top: 3rem; padding: 2.25rem 0; border-top: 2px solid var(--color-border); background: var(--color-surface-alt); }
-.footer-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.footer-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(9rem, .7fr); align-items: start; gap: 2rem; }
 .footer-row p { margin: 0; color: var(--color-muted); font-size: .88rem; }
+.footer-brand { display: grid; justify-items: start; gap: .75rem; }
+.footer-section h2 { margin: 0 0 .75rem; font-size: 1rem; }
+.footer-contact-list { display: grid; gap: .55rem; color: var(--color-muted); font-size: .9rem; font-style: normal; line-height: 1.55; }
+.footer-contact-list a { width: fit-content; color: var(--color-text); text-underline-offset: .2em; overflow-wrap: anywhere; }
+.footer-social-links { display: flex; flex-wrap: wrap; gap: .75rem; }
+.footer-social-link { display: grid; width: 44px; height: 44px; place-items: center; border: 2px solid var(--color-border); border-radius: 50%; color: var(--color-surface); background: var(--color-primary); box-shadow: 3px 3px 0 var(--color-border); transition: transform .18s ease, box-shadow .18s ease; }
+.footer-social-link:hover { transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--color-border); }
+.footer-social-link:active { transform: translate(3px, 3px); box-shadow: none; }
+.footer-social-link:focus-visible { outline: 3px solid var(--color-secondary); outline-offset: 3px; }
+.footer-social-link svg { width: 1.15rem; height: 1.15rem; fill: currentColor; }
+
+@media (max-width: 760px) {
+  .footer-row { grid-template-columns: 1fr; gap: 1.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-social-link { transition: none; }
+}
 
 .message { padding: .8rem 1rem; border: 1px solid var(--color-border-subtle); border-left: 4px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-surface); }
 .message.error { border-left-color: var(--color-error); }

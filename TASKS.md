@@ -28,6 +28,7 @@ Update this checklist as work lands. `[x]` means implemented and checked, `[~]` 
 ## Frontend and custom administration
 
 - [x] Build landing, authentication, reservation, customer profile, staff, floor, and administrator pages using the prototype and `docs/DESIGN.md`.
+- [x] Add a landing-page Contact us link and a shared footer Contact us section with the supplied contact details and circular Facebook/TikTok links; retain the footer logo.
 - [x] Add a branded 404 recovery page with working home and pass-catalog links.
 - [x] Use the supplied Kopizina logo in the shared site and custom administrator workspace, with legible light- and dark-theme variants.
 - [~] Add accessible collapsed mobile navigation, responsive filter layouts, and reduced-motion support; confirm the changed layouts in a browser when available.
