@@ -283,6 +283,18 @@ class StaffReservationForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        customer = cleaned.get("customer")
+        visit_date = cleaned.get("visit_date")
+        if customer and visit_date and visit_date >= timezone.localdate():
+            active_count = customer.reservations.filter(
+                visit_date__gte=timezone.localdate(),
+                status__in=(Reservation.Status.PENDING, Reservation.Status.CONFIRMED),
+            ).exclude(pk=self.instance.pk).count()
+            if active_count >= FUTURE_RESERVATION_LIMIT:
+                self.add_error(
+                    "visit_date",
+                    "You already have four future reservations. Cancel or complete one before booking another.",
+                )
         if not all(cleaned.get(key) for key in ("customer", "visit_date", "pass_type", "start_time", "end_time", "party_size")):
             return cleaned
         candidate = self.instance

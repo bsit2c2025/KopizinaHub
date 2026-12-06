@@ -2,8 +2,10 @@
 .admin-sidebar { position: sticky; top: 100px; padding: 1rem; border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-sm); }
 .admin-sidebar .eyebrow { margin-inline: .6rem; }
 .admin-sidebar nav { display: grid; gap: .2rem; }
-.admin-sidebar a { display: block; padding: .6rem .7rem; border-radius: var(--radius-sm); color: var(--color-muted); font-size: .88rem; font-weight: 700; text-decoration: none; }
-.admin-sidebar a:hover, .admin-sidebar a[aria-current="page"] { color: var(--color-text); background: var(--color-surface-alt); }
+.admin-sidebar a { display: block; padding: .6rem .7rem; border: 2px solid transparent; border-radius: var(--radius-sm); color: var(--color-muted); font-size: .88rem; font-weight: 700; text-decoration: none; }
+.admin-sidebar a:hover:not([aria-current="page"]) { color: var(--color-text); background: var(--color-surface-alt); }
+.admin-sidebar a[aria-current="page"] { border-color: var(--color-border); color: var(--color-secondary-fg); background: var(--color-secondary); box-shadow: var(--shadow-sm); }
+.admin-sidebar a[aria-current="page"]:hover { color: var(--color-secondary-fg); background: var(--color-secondary-hover); }
 .admin-content { min-width: 0; }
 .admin-overview { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(250px, .75fr); gap: 1rem; margin-top: 1rem; }
 .admin-shortcut-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: .8rem; }

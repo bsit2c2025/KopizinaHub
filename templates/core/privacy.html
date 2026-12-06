@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy · Kopizina Learning Hub{% endblock %}
+{% block content %}
+<article class="container policy-page" aria-labelledby="privacy-heading">
+  <h1 id="privacy-heading">Privacy Policy</h1>
+  <p class="policy-page__date">Effective date: December 6, 2026</p>
+  <p class="policy-page__intro">This notice describes personal information currently recorded by the Kopizina Learning Hub application. Kopizina Learning Hub is the service name.</p>
+  <p class="policy-notice" role="note">This notice is based on confirmed application behavior and is pending legal review. Retention and deletion periods, third-party data handling, and privacy-request procedures are pending confirmation.</p>
+
+  <section aria-labelledby="privacy-information">
+    <h2 id="privacy-information">Information recorded</h2>
+    <ul>
+      <li>Account details such as your name and email address; passwords are stored using Django’s password-hashing mechanism.</li>
+      <li>Optional profile details such as phone number and address, and membership expiry information.</li>
+      <li>Reservation details such as visit date and time, rate, party size, seating choice, booking status, payment status and amount, and customer-provided notes or cancellation reasons.</li>
+      <li>Pass-credit and loyalty activity associated with a customer account.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="privacy-use">
+    <h2 id="privacy-use">How the application uses this information</h2>
+    <p>Information is used to sign in to customer accounts, manage reservations and membership access, and support customer service and related operational records. Customers can access their own customer records; authorized staff use customer information for booking and café operations.</p>
+  </section>
+
+  <section aria-labelledby="privacy-payments">
+    <h2 id="privacy-payments">Payments</h2>
+    <p>The application has no online payment gateway. Authorized staff record payment status and amounts for café transactions.</p>
+  </section>
+
+  <section aria-labelledby="privacy-browser">
+    <h2 id="privacy-browser">Browser and external services</h2>
+    <p>The application uses sign-in sessions and stores the selected display theme in browser local storage. The website embeds Google Maps and loads Google Fonts. The specific data handled by those third-party services, and any other hosting, logging, or cookie practices, are pending confirmation.</p>
+  </section>
+
+  <section aria-labelledby="privacy-retention">
+    <h2 id="privacy-retention">Retention and privacy questions</h2>
+    <p>How long personal information is retained, how deletion requests are handled, and the process or timing for privacy requests are pending confirmation. For questions about this notice, contact <a href="mailto:kopizina.co@gmail.com">kopizina.co@gmail.com</a>.</p>
+  </section>
+
+  <section aria-labelledby="privacy-location">
+    <h2 id="privacy-location">Service location</h2>
+    <p>Kopizina Learning Hub operates in Lucena, Philippines. This notice does not claim legal compliance and remains subject to legal review.</p>
+  </section>
+</article>
+{% endblock %}

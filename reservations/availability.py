@@ -79,6 +79,24 @@ def _candidate_seats(pass_type, party_size):
     return seats
 
 
+def _build_available_slots(pass_type, visit_date, party_size, now, reservations, holds, seats):
+    slots = []
+    for start in start_times_for_rate(pass_type, visit_date, now=timezone.localtime(now)):
+        end = end_time_for_rate(pass_type, start)
+        busy_ids = {
+            booking.seat_id for booking in reservations if _interval_conflicts(start, end, booking)
+        }
+        busy_ids.update(hold.seat_id for hold in holds if _interval_conflicts(start, end, hold))
+        slots.append(
+            {
+                "start": start,
+                "end": end,
+                "available_count": sum(seat.pk not in busy_ids for seat in seats),
+            }
+        )
+    return slots
+
+
 def available_slots_for_date(pass_type, visit_date, party_size=1, customer=None, exclude_reservation_id=None, now=None, hold_owner=None):
     if not is_open_date(visit_date):
         return []
@@ -95,21 +113,7 @@ def available_slots_for_date(pass_type, visit_date, party_size=1, customer=None,
         .select_related("seat")
     )
     seats = list(_candidate_seats(pass_type, party_size))
-    slots = []
-    for start in start_times_for_rate(pass_type, visit_date, now=timezone.localtime(now)):
-        end = end_time_for_rate(pass_type, start)
-        busy_ids = {
-            booking.seat_id for booking in reservations if _interval_conflicts(start, end, booking)
-        }
-        busy_ids.update(hold.seat_id for hold in holds if _interval_conflicts(start, end, hold))
-        slots.append(
-            {
-                "start": start,
-                "end": end,
-                "available_count": sum(seat.pk not in busy_ids for seat in seats),
-            }
-        )
-    return slots
+    return _build_available_slots(pass_type, visit_date, party_size, now, reservations, holds, seats)
 
 
 def seat_statuses(pass_type, visit_date, start_time, party_size=1, customer=None, exclude_reservation_id=None, now=None, hold_owner=None):
@@ -166,25 +170,52 @@ def month_available_days(pass_type, year, month, party_size=1, customer=None, ex
     else:
         next_month = date(year, month + 1, 1)
     last = next_month - timedelta(days=1)
-    today = timezone.localdate(now) if now else timezone.localdate()
+    now = now or timezone.now()
+    today = timezone.localdate(now)
     available = {}
+    visit_dates = []
     for day_number in range(1, last.day + 1):
         visit_date = date(year, month, day_number)
         if visit_date < today or not is_open_date(visit_date):
             available[visit_date.isoformat()] = False
-            continue
-        rate = RATE_BY_CODE.get(pass_type, {})
-        if pass_type == Reservation.PassType.ALL_DAY and not rate.get("seat_guaranteed"):
-            available[visit_date.isoformat()] = bool(start_times_for_rate(pass_type, visit_date, now=timezone.localtime(now) if now else None))
-            continue
-        slots = available_slots_for_date(
+        else:
+            visit_dates.append(visit_date)
+
+    rate = RATE_BY_CODE.get(pass_type, {})
+    if pass_type == Reservation.PassType.ALL_DAY and not rate.get("seat_guaranteed"):
+        for visit_date in visit_dates:
+            available[visit_date.isoformat()] = bool(
+                start_times_for_rate(pass_type, visit_date, now=timezone.localtime(now))
+            )
+        return available
+    if not visit_dates:
+        return available
+
+    reservations = Reservation.objects.filter(
+        visit_date__range=(first, last), status__in=ACTIVE_RESERVATION_STATUSES
+    ).exclude(seat__isnull=True)
+    if exclude_reservation_id not in (None, ""):
+        reservations = reservations.exclude(pk=exclude_reservation_id)
+    reservations_by_date = {}
+    for booking in reservations.select_related("seat"):
+        reservations_by_date.setdefault(booking.visit_date, []).append(booking)
+
+    holds = SeatHold.objects.filter(visit_date__range=(first, last), expires_at__gt=now)
+    holds = holds.exclude(customer=customer, held_by=hold_owner or customer)
+    holds_by_date = {}
+    for hold in holds.select_related("seat"):
+        holds_by_date.setdefault(hold.visit_date, []).append(hold)
+
+    seats = list(_candidate_seats(pass_type, party_size))
+    for visit_date in visit_dates:
+        slots = _build_available_slots(
             pass_type,
             visit_date,
-            party_size=party_size,
-            customer=customer,
-            exclude_reservation_id=exclude_reservation_id,
-            now=now,
-            hold_owner=hold_owner,
+            party_size,
+            now,
+            reservations_by_date.get(visit_date, []),
+            holds_by_date.get(visit_date, []),
+            seats,
         )
         available[visit_date.isoformat()] = any(slot["available_count"] for slot in slots)
     return available

@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,700;9..144,800&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
-  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=footer-layout-20261206">
-  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=current-navigation-20261206">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}?v=dark-hero-panels-20261206">
   <link rel="stylesheet" href="{% static 'css/operations.css' %}">
-  <script defer src="{% static 'js/site.js' %}?v=confirmation-close-20261206"></script>
+  <script defer src="{% static 'js/site.js' %}?v=current-navigation-20261206"></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -24,19 +24,20 @@
         <img class="brand-logo brand-logo--light" src="{% static 'img/kopizina-logo.png' %}" alt="" aria-hidden="true" width="1254" height="352">
         <img class="brand-logo brand-logo--dark" src="{% static 'img/kopizina-logo-dark.png' %}" alt="" aria-hidden="true" width="1254" height="352">
       </a>
+      {% with current_view=request.resolver_match.view_name current_namespace=request.resolver_match.namespace %}
       <nav class="nav-links" id="primary-navigation" aria-label="Main navigation">
-        <a href="{% url 'core:home' %}#passes">Spaces &amp; passes</a>
-        <a href="{% url 'core:home' %}#location">Find us</a>
+        <a href="{% url 'core:home' %}#passes" data-section-nav="passes"{% if current_view == "core:home" %} aria-current="page"{% endif %}>Spaces &amp; passes</a>
+        <a href="{% url 'core:home' %}#location" data-section-nav="location">Find us</a>
         {% if user.is_customer %}
-          <a href="{% url 'reservations:create' %}">Reserve a desk</a>
-          <a href="{% url 'reservations:list' %}">My reservations</a>
-          <a href="{% url 'profile' %}">My profile</a>
+          <a href="{% url 'reservations:create' %}"{% if current_view == "reservations:create" %} aria-current="page"{% endif %}>Reserve a desk</a>
+          <a href="{% url 'reservations:list' %}"{% if current_view == "reservations:list" or current_view == "reservations:confirmation" or current_view == "reservations:update" or current_view == "reservations:cancel" %} aria-current="page"{% endif %}>My reservations</a>
+          <a href="{% url 'profile' %}"{% if current_view == "profile" or current_view == "profile_edit" %} aria-current="page"{% endif %}>My profile</a>
         {% elif user.is_staff_member or user.is_superuser %}
-          <a href="{% url 'operations:dashboard' %}">Staff workspace</a>
-          {% if user.is_floor_manager or user.is_superuser %}<a href="{% url 'operations:floor' %}">Floor plan</a>{% endif %}
-          {% if user.is_superuser %}<a href="{% url 'administration:dashboard' %}">Administration</a>{% endif %}
+          <a href="{% url 'operations:dashboard' %}"{% if current_namespace == "operations" and request.resolver_match.url_name != "floor" %} aria-current="page"{% endif %}>Staff workspace</a>
+          {% if user.is_floor_manager or user.is_superuser %}<a href="{% url 'operations:floor' %}"{% if current_view == "operations:floor" %} aria-current="page"{% endif %}>Floor plan</a>{% endif %}
+          {% if user.is_superuser %}<a href="{% url 'administration:dashboard' %}"{% if current_namespace == "administration" %} aria-current="page"{% endif %}>Administration</a>{% endif %}
         {% else %}
-          <a href="{% url 'accounts:signup' %}">Become a member</a>
+          <a href="{% url 'accounts:signup' %}"{% if current_view == "accounts:signup" %} aria-current="page"{% endif %}>Become a member</a>
         {% endif %}
       </nav>
       <div class="nav-actions">
@@ -48,10 +49,11 @@
             {% csrf_token %}<button class="btn btn--surface btn--sm" type="submit">Sign out</button>
           </form>
         {% else %}
-          <a class="btn btn--surface btn--sm" href="{% url 'accounts:login' %}">Sign in</a>
+          <a class="btn btn--surface btn--sm" href="{% url 'accounts:login' %}"{% if current_view == "accounts:login" %} aria-current="page"{% endif %}>Sign in</a>
           <a class="btn btn--primary btn--sm btn--join" href="{% url 'accounts:signup' %}">Join Kopizina</a>
         {% endif %}
       </div>
+      {% endwith %}
     </div>
   </header>
 
@@ -99,6 +101,11 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 3c.4 2.2 1.7 3.5 4 3.7v3.2a8 8 0 0 1-4-1.2v6.2a5.7 5.7 0 1 1-5.7-5.7c.4 0 .8 0 1.2.1v3.3a2.6 2.6 0 1 0 1.7 2.5V3h2.8Z"/></svg>
           </a>
         </div>
+        <nav class="footer-legal-links" aria-label="Legal">
+          <h3>Legal</h3>
+          <a href="{% url 'core:terms' %}"{% if request.resolver_match.view_name == "core:terms" %} aria-current="page"{% endif %}>Terms of Service</a>
+          <a href="{% url 'core:privacy' %}"{% if request.resolver_match.view_name == "core:privacy" %} aria-current="page"{% endif %}>Privacy Policy</a>
+        </nav>
       </section>
     </div>
   </footer>

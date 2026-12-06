@@ -82,6 +82,28 @@
     });
   });
 
+  const sectionNavLinks = [...document.querySelectorAll("#primary-navigation [data-section-nav]")];
+  if (sectionNavLinks.length) {
+    const updateSectionNav = () => {
+      const currentPath = window.location.pathname;
+      const activeLink = sectionNavLinks.find((link) => {
+        const target = new URL(link.href, window.location.href);
+        return target.pathname === currentPath && target.hash === window.location.hash && target.hash;
+      }) || sectionNavLinks.find((link) => {
+        const target = new URL(link.href, window.location.href);
+        return target.pathname === currentPath && !window.location.hash && link.dataset.sectionNav === "passes";
+      });
+
+      sectionNavLinks.forEach((link) => {
+        if (link === activeLink) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+    };
+
+    updateSectionNav();
+    window.addEventListener("hashchange", updateSectionNav);
+  }
+
   const navToggle = document.querySelector("[data-nav-toggle]");
   const primaryNav = document.querySelector("#primary-navigation");
   if (navToggle && primaryNav) {

@@ -24,6 +24,7 @@ Open `http://127.0.0.1:8000/`. SQLite is created as `db.sqlite3`; a data migrati
 ## Pages and access
 
 - `/` — public landing page.
+- `/terms/` and `/privacy/` — public Terms of Service and Privacy Policy pages.
 - Unknown URLs — branded 404 recovery page when `DJANGO_DEBUG=0`; debug mode keeps Django's diagnostic page.
 - `/accounts/signup/` and `/accounts/login/` — customer registration and sign-in.
 - `/reservations/` and `/reservations/new/` — a customer’s own booking list and booking form.

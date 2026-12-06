@@ -18,7 +18,7 @@ from accounts.access import floor_manager_required, staff_required
 from accounts.models import Profile, User
 from operations.forms import BalanceChangeForm, InventoryAdjustmentForm, InventoryItemForm, StaffSelfProfileForm
 from operations.models import AttendanceRecord, InventoryItem, InventoryMovement, StaffProfile
-from reservations.forms import SeatAssignmentForm, StaffBookingForm, StaffReservationForm
+from reservations.forms import FUTURE_RESERVATION_LIMIT, SeatAssignmentForm, StaffBookingForm, StaffReservationForm
 from reservations.models import LoyaltyAccount, PassTransaction, Reservation, Seat, SeatHold
 from reservations.services import record_loyalty_change, record_pass_change
 from reservations.views import (
@@ -107,17 +107,36 @@ def reservation_create(request):
         allow_seat=request.user.is_floor_manager or request.user.is_superuser,
     )
     if request.method == "POST" and form.is_valid():
-        reservation = form.save(commit=False)
-        if reservation.seat:
-            reservation.assigned_by = request.user
-        try:
-            reservation.save()
-        except IntegrityError:
-            form.add_error("seat", "This seat is already reserved during that time.")
-        else:
-            messages.success(request, f"Reservation {reservation.reference} was created.")
-            return redirect("operations:reservations")
-    return render(request, "operations/reservation_form.html", {"form": form, "page_title": "Add reservation"})
+        with transaction.atomic():
+            customer = form.cleaned_data["customer"]
+            customer.__class__.objects.select_for_update().get(pk=customer.pk)
+            active_count = customer.reservations.filter(
+                visit_date__gte=timezone.localdate(),
+                status__in=(Reservation.Status.PENDING, Reservation.Status.CONFIRMED),
+            ).count()
+            if active_count >= FUTURE_RESERVATION_LIMIT:
+                form.add_error(
+                    "visit_date",
+                    "You already have four future reservations. Cancel or complete one before booking another.",
+                )
+            else:
+                reservation = form.save(commit=False)
+                if reservation.seat:
+                    Seat.objects.select_for_update().get(pk=reservation.seat_id)
+                    reservation.assigned_by = request.user
+                try:
+                    with transaction.atomic():
+                        reservation.save()
+                except IntegrityError:
+                    form.add_error("seat", "This seat is already reserved during that time.")
+                else:
+                    messages.success(request, f"Reservation {reservation.reference} was created.")
+                    return redirect("operations:reservations")
+    return render(request, "operations/reservation_form.html", {
+        "form": form,
+        "page_title": "Add reservation",
+        "availability_url": reverse("operations:reservation_time_slots"),
+    })
 
 
 @staff_required
@@ -147,23 +166,44 @@ def reservation_edit(request, pk):
     can_assign_seats = request.user.is_floor_manager or request.user.is_superuser
     form = StaffReservationForm(request.POST or None, instance=reservation, allow_seat=can_assign_seats)
     if request.method == "POST" and form.is_valid():
-        reservation = form.save(commit=False)
-        if not can_assign_seats:
-            if reservation.visit_date != old_date:
-                reservation.seat = None
-                reservation.assigned_by = None
+        with transaction.atomic():
+            customer = form.cleaned_data["customer"]
+            customer.__class__.objects.select_for_update().get(pk=customer.pk)
+            active_count = customer.reservations.filter(
+                visit_date__gte=timezone.localdate(),
+                status__in=(Reservation.Status.PENDING, Reservation.Status.CONFIRMED),
+            ).exclude(pk=reservation.pk).count()
+            if active_count >= FUTURE_RESERVATION_LIMIT:
+                form.add_error(
+                    "visit_date",
+                    "You already have four future reservations. Cancel or complete one before booking another.",
+                )
             else:
-                reservation.seat = old_seat
-        elif reservation.seat_id != (old_seat.pk if old_seat else None):
-            reservation.assigned_by = request.user
-        try:
-            reservation.save()
-        except IntegrityError:
-            form.add_error("seat", "This seat is already reserved during that time.")
-        else:
-            messages.success(request, f"Reservation {reservation.reference} was updated.")
-            return redirect("operations:reservations")
-    return render(request, "operations/reservation_form.html", {"form": form, "page_title": f"Edit {reservation.reference}", "reservation": reservation})
+                reservation = form.save(commit=False)
+                if not can_assign_seats:
+                    if reservation.visit_date != old_date:
+                        reservation.seat = None
+                        reservation.assigned_by = None
+                    else:
+                        reservation.seat = old_seat
+                elif reservation.seat_id != (old_seat.pk if old_seat else None):
+                    reservation.assigned_by = request.user
+                if reservation.seat_id:
+                    Seat.objects.select_for_update().get(pk=reservation.seat_id)
+                try:
+                    with transaction.atomic():
+                        reservation.save()
+                except IntegrityError:
+                    form.add_error("seat", "This seat is already reserved during that time.")
+                else:
+                    messages.success(request, f"Reservation {reservation.reference} was updated.")
+                    return redirect("operations:reservations")
+    return render(request, "operations/reservation_form.html", {
+        "form": form,
+        "page_title": f"Edit {reservation.reference}",
+        "reservation": reservation,
+        "availability_url": reverse("operations:reservation_time_slots"),
+    })
 
 
 def _save_staff_booking(request, form, existing=None):
@@ -181,7 +221,19 @@ def _save_staff_booking(request, form, existing=None):
         and original["party_size"] == form.cleaned_data["party_size"]
     )
     with transaction.atomic():
+        customer.__class__.objects.select_for_update().get(pk=customer.pk)
+        active_count = customer.reservations.filter(
+            visit_date__gte=timezone.localdate(),
+            status__in=(Reservation.Status.PENDING, Reservation.Status.CONFIRMED),
+        ).exclude(pk=existing.pk if existing else None).count()
+        if active_count >= FUTURE_RESERVATION_LIMIT:
+            form.add_error(
+                "visit_date",
+                "You already have four future reservations. Cancel or complete one before booking another.",
+            )
         hold = None
+        if seat:
+            Seat.objects.select_for_update().get(pk=seat.pk)
         if seat and not unchanged:
             hold = SeatHold.objects.select_for_update().filter(
                 customer=customer,
@@ -256,6 +308,17 @@ def staff_reservation_availability(request):
     customer = _active_booking_customer(request.GET.get("customer_id"))
     if not customer:
         return JsonResponse({"error": "Choose an active customer."}, status=400)
+    return reservation_availability_for_customer(request, customer)
+
+
+@staff_required
+@require_GET
+def staff_reservation_time_slots(request):
+    customer = _active_booking_customer(request.GET.get("customer_id"))
+    if not customer:
+        return JsonResponse({"error": "Choose an active customer."}, status=400)
+    if request.GET.get("start_time"):
+        return JsonResponse({"error": "This endpoint only returns available start times."}, status=400)
     return reservation_availability_for_customer(request, customer)
 
 
@@ -456,14 +519,15 @@ def inventory(request):
 def inventory_create(request):
     form = InventoryItemForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        item = form.save()
-        if item.quantity:
-            InventoryMovement.objects.create(
-                item=item,
-                quantity_delta=item.quantity,
-                reason=form.cleaned_data.get("stock_reason") or "Opening stock",
-                recorded_by=request.user,
-            )
+        with transaction.atomic():
+            item = form.save()
+            if item.quantity:
+                InventoryMovement.objects.create(
+                    item=item,
+                    quantity_delta=item.quantity,
+                    reason=form.cleaned_data.get("stock_reason") or "Opening stock",
+                    recorded_by=request.user,
+                )
         messages.success(request, f"{item.name} was added to inventory.")
         return redirect("operations:inventory")
     return render(request, "operations/inventory_form.html", {"form": form, "page_title": "Add inventory item"})
@@ -472,18 +536,22 @@ def inventory_create(request):
 @staff_required
 def inventory_edit(request, pk):
     item = get_object_or_404(InventoryItem, pk=pk)
-    old_quantity = item.quantity
     form = InventoryItemForm(request.POST or None, instance=item)
     if request.method == "POST" and form.is_valid():
-        item = form.save()
-        change = item.quantity - old_quantity
-        if change:
-            InventoryMovement.objects.create(
-                item=item,
-                quantity_delta=change,
-                reason=form.cleaned_data["stock_reason"],
-                recorded_by=request.user,
-            )
+        with transaction.atomic():
+            item = InventoryItem.objects.select_for_update().get(pk=pk)
+            old_quantity = item.quantity
+            for field_name in InventoryItemForm.Meta.fields:
+                setattr(item, field_name, form.cleaned_data[field_name])
+            item.save()
+            change = item.quantity - old_quantity
+            if change:
+                InventoryMovement.objects.create(
+                    item=item,
+                    quantity_delta=change,
+                    reason=form.cleaned_data["stock_reason"],
+                    recorded_by=request.user,
+                )
         messages.success(request, f"{item.name} was updated.")
         return redirect("operations:inventory")
     return render(request, "operations/inventory_form.html", {"form": form, "item": item, "page_title": f"Edit {item.name}"})
@@ -702,12 +770,15 @@ def assign_seat(request, pk):
             return redirect(_floor_redirect(request))
         form = SeatAssignmentForm(request.POST, instance=reservation)
         if form.is_valid():
+            seat_id = form.cleaned_data["seat"].pk
+            Seat.objects.select_for_update().get(pk=seat_id)
             reservation = form.save(commit=False)
             reservation.assigned_by = request.user
             if reservation.status == Reservation.Status.PENDING:
                 reservation.status = Reservation.Status.CONFIRMED
             try:
-                reservation.save()
+                with transaction.atomic():
+                    reservation.save()
             except IntegrityError:
                 messages.error(request, "That seat was assigned to another reservation. Refresh and choose an open seat.")
             else:

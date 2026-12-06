@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone as dt_timezone
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -105,8 +105,18 @@ def reservation_create(request):
     form = ReservationForm(request.POST or None, customer=request.user, initial=initial)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
+            request.user.__class__.objects.select_for_update().get(pk=request.user.pk)
+            active_count = request.user.reservations.filter(
+                visit_date__gte=timezone.localdate(),
+                status__in=(Reservation.Status.PENDING, Reservation.Status.CONFIRMED),
+            ).count()
+            if active_count >= FUTURE_RESERVATION_LIMIT:
+                form.add_error(
+                    "visit_date",
+                    "You already have four future reservations. Cancel or complete one before booking another.",
+                )
             hold = None
-            if form.cleaned_data.get("seat"):
+            if not form.errors and form.cleaned_data.get("seat"):
                 hold = SeatHold.objects.select_for_update().filter(
                     customer=request.user,
                     token=form.cleaned_data.get("hold_token"),
@@ -123,9 +133,12 @@ def reservation_create(request):
                 reservation.assigned_by = None
                 try:
                     reservation.full_clean()
-                    reservation.save()
+                    with transaction.atomic():
+                        reservation.save()
                 except ValidationError as exc:
                     _add_validation_errors(form, exc)
+                except IntegrityError:
+                    form.add_error("seat", "That seat is already reserved during that time.")
                 else:
                     if hold:
                         hold.delete()
@@ -144,6 +157,16 @@ def reservation_update(request, pk):
     form = ReservationForm(request.POST or None, instance=reservation, customer=request.user)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
+            request.user.__class__.objects.select_for_update().get(pk=request.user.pk)
+            active_count = request.user.reservations.filter(
+                visit_date__gte=timezone.localdate(),
+                status__in=(Reservation.Status.PENDING, Reservation.Status.CONFIRMED),
+            ).exclude(pk=reservation.pk).count()
+            if active_count >= FUTURE_RESERVATION_LIMIT:
+                form.add_error(
+                    "visit_date",
+                    "You already have four future reservations. Cancel or complete one before booking another.",
+                )
             hold = None
             seat = form.cleaned_data.get("seat")
             seat_unchanged = bool(
@@ -165,15 +188,20 @@ def reservation_update(request, pk):
                     form.add_error("seat", "Your seat hold expired. Select the seat again to continue.")
                 else:
                     Seat.objects.select_for_update().get(pk=hold.seat_id)
+            elif seat:
+                Seat.objects.select_for_update().get(pk=seat.pk)
             if not form.errors:
                 reservation = form.save(commit=False)
                 reservation.status = Reservation.Status.PENDING
                 reservation.assigned_by = None
                 try:
                     reservation.full_clean()
-                    reservation.save()
+                    with transaction.atomic():
+                        reservation.save()
                 except ValidationError as exc:
                     _add_validation_errors(form, exc)
+                except IntegrityError:
+                    form.add_error("seat", "That seat is already reserved during that time.")
                 else:
                     if hold:
                         hold.delete()
@@ -303,16 +331,16 @@ def create_seat_hold(customer, payload, hold_owner=None):
     exclude_reservation = None
     if exclude_id:
         exclude_reservation = customer.reservations.filter(pk=int(exclude_id)).first()
-    active_count = customer.reservations.filter(
-        visit_date__gte=timezone.localdate(),
-        status__in=(Reservation.Status.PENDING, Reservation.Status.CONFIRMED),
-    ).exclude(pk=exclude_reservation.pk if exclude_reservation else None).count()
-    if active_count >= FUTURE_RESERVATION_LIMIT:
-        return JsonResponse({
-            "error": "You already have four future reservations. Cancel or complete one before booking another."
-        }, status=409)
-
     with transaction.atomic():
+        customer = customer.__class__.objects.select_for_update().get(pk=customer.pk)
+        active_count = customer.reservations.filter(
+            visit_date__gte=timezone.localdate(),
+            status__in=(Reservation.Status.PENDING, Reservation.Status.CONFIRMED),
+        ).exclude(pk=exclude_reservation.pk if exclude_reservation else None).count()
+        if active_count >= FUTURE_RESERVATION_LIMIT:
+            return JsonResponse({
+                "error": "You already have four future reservations. Cancel or complete one before booking another."
+            }, status=409)
         Seat.objects.select_for_update().get(pk=seat.pk)
         statuses = seat_statuses(
             pass_type, visit_date, start_time, party_size, customer,

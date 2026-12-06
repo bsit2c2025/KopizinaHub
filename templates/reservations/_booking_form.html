@@ -63,7 +63,12 @@
           </div>
           {% for error in form.visit_date.errors %}<small class="form-error" role="alert">{{ error }}</small>{% endfor %}
           {% for error in form.start_time.errors %}<small class="form-error" role="alert">{{ error }}</small>{% endfor %}
-          <div class="time-picker" aria-labelledby="time-slot-title"><div class="split"><h3 id="time-slot-title">Available start times</h3><span class="form-help" data-selected-date-label>Select a date first</span></div><div class="time-slot-grid" data-time-slots><p class="muted">Choose an available date to see times.</p></div></div>
+          <div class="time-picker" aria-labelledby="time-slot-title"><div class="split"><h3 id="time-slot-title">Available start times</h3><span class="form-help" data-selected-date-label>Select a date first</span></div><div class="time-slot-list" data-time-slots><p class="muted">Choose an available date to see times.</p></div>
+            <div class="selected-time-summary" data-time-selection-summary aria-live="polite">
+              <div><span class="selected-time-summary__label">Your selected time</span><strong class="selected-time-summary__time" data-selected-time>Choose a time</strong></div>
+              <div class="selected-time-summary__availability"><strong data-selected-seat-count>—</strong><span>seat availability</span></div>
+            </div>
+          </div>
           <div class="party-control"><label for="id_party_size">Number of guests</label><input type="number" id="id_party_size" name="party_size" min="1" max="5" value="{{ form.party_size.value|default:'1' }}" inputmode="numeric" autocomplete="off"><small class="form-help" data-party-help>Most rates are for one guest. Barkada Bundle allows up to five.</small>{% for error in form.party_size.errors %}<small class="form-error" role="alert">{{ error }}</small>{% endfor %}</div>
           <div class="booking-stage-nav"><button class="btn btn--surface" type="button" data-stage-back>Back to rate</button><button class="btn btn--primary" type="button" data-stage-next>Continue to seat</button></div>
         </section>

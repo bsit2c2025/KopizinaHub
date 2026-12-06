@@ -7,14 +7,14 @@
   <aside class="admin-sidebar">
     <p class="eyebrow">Business controls</p>
     <nav aria-label="Administrator workspace">
-      <a href="{% url 'administration:dashboard' %}">Overview</a>
-      <a href="{% url 'operations:reservations' %}">Reservations</a>
-      <a href="{% url 'administration:customers' %}">Customers</a>
-      <a href="{% url 'administration:employees' %}">Employees</a>
-      <a href="{% url 'operations:inventory' %}">Inventory</a>
-      <a href="{% url 'administration:seats' %}">Seats</a>
-      <a href="{% url 'administration:reports' %}">Reports</a>
-      <a href="{% url 'administration:transactions' %}">Transaction history</a>
+      <a href="{% url 'administration:dashboard' %}"{% if request.resolver_match.view_name == "administration:dashboard" %} aria-current="page"{% endif %}>Overview</a>
+      <a href="{% url 'operations:reservations' %}"{% if request.resolver_match.view_name == "operations:reservations" or request.resolver_match.view_name == "operations:reservation_create" or request.resolver_match.view_name == "operations:reservation_edit" or request.resolver_match.view_name == "operations:reservation_delete" %} aria-current="page"{% endif %}>Reservations</a>
+      <a href="{% url 'administration:customers' %}"{% if request.resolver_match.view_name == "administration:customers" or request.resolver_match.view_name == "administration:customer_create" or request.resolver_match.view_name == "administration:customer_edit" or request.resolver_match.view_name == "administration:customer_deactivate" %} aria-current="page"{% endif %}>Customers</a>
+      <a href="{% url 'administration:employees' %}"{% if request.resolver_match.view_name == "administration:employees" or request.resolver_match.view_name == "administration:employee_create" or request.resolver_match.view_name == "administration:employee_edit" or request.resolver_match.view_name == "administration:employee_deactivate" %} aria-current="page"{% endif %}>Employees</a>
+      <a href="{% url 'operations:inventory' %}"{% if request.resolver_match.view_name == "operations:inventory" or request.resolver_match.view_name == "operations:inventory_create" or request.resolver_match.view_name == "operations:inventory_edit" or request.resolver_match.view_name == "operations:inventory_delete" or request.resolver_match.view_name == "operations:inventory_adjust" %} aria-current="page"{% endif %}>Inventory</a>
+      <a href="{% url 'administration:seats' %}"{% if request.resolver_match.view_name == "administration:seats" or request.resolver_match.view_name == "administration:seat_create" or request.resolver_match.view_name == "administration:seat_edit" or request.resolver_match.view_name == "administration:seat_deactivate" %} aria-current="page"{% endif %}>Seats</a>
+      <a href="{% url 'administration:reports' %}"{% if request.resolver_match.view_name == "administration:reports" %} aria-current="page"{% endif %}>Reports</a>
+      <a href="{% url 'administration:transactions' %}"{% if request.resolver_match.view_name == "administration:transactions" %} aria-current="page"{% endif %}>Transaction history</a>
     </nav>
   </aside>
   <section class="admin-content">{% block admin_content %}{% endblock %}</section>

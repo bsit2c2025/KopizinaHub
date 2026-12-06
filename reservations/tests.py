@@ -4,11 +4,13 @@ from datetime import time, timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Profile, User
+from reservations.availability import end_time_for_rate, month_available_days
 from reservations.models import Reservation, Seat, SeatHold
 from reservations.rates import RATE_BY_CODE
 
@@ -325,6 +327,60 @@ class BookingRuleTests(TestCase):
         self.assertEqual(save_response.status_code, 200)
         self.assertContains(save_response, "four future reservations")
 
+    def test_database_rejects_a_fifth_future_reservation(self):
+        for offset in range(4):
+            Reservation.objects.create(
+                customer=self.customer,
+                visit_date=next_open_date(offset + 1),
+                pass_type=Reservation.PassType.REGULAR_1_HOUR,
+                start_time=time(9, 0),
+                end_time=time(10, 0),
+                status=Reservation.Status.CONFIRMED,
+            )
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Reservation.objects.create(
+                    customer=self.customer,
+                    visit_date=next_open_date(6),
+                    pass_type=Reservation.PassType.REGULAR_1_HOUR,
+                    start_time=time(12, 0),
+                    end_time=time(13, 0),
+                    status=Reservation.Status.PENDING,
+                )
+
+    def test_booking_time_summary_and_rate_interval_are_rendered(self):
+        self.assertEqual(
+            end_time_for_rate(Reservation.PassType.REGULAR_3_HOUR, time(9, 30)),
+            time(12, 30),
+        )
+        self.client.force_login(self.customer)
+        response = self.client.get(reverse("reservations:create"))
+        self.assertContains(response, 'data-time-selection-summary')
+        self.assertContains(response, 'data-selected-time')
+        self.assertContains(response, 'Your selected time')
+
+    def test_availability_returns_the_calculated_end_time(self):
+        visit_date = next_open_date(2)
+        seat = Seat.objects.create(code="T1", zone=Seat.Zone.FOCUS, capacity=1)
+        self.client.force_login(self.customer)
+        response = self.client.get(reverse("reservations:availability"), {
+            "pass_type": Reservation.PassType.REGULAR_3_HOUR,
+            "date": visit_date.isoformat(),
+            "start_time": "09:30",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["end_time"], "12:30")
+
+    def test_month_availability_uses_a_fixed_number_of_queries(self):
+        with self.assertNumQueries(3):
+            days = month_available_days(
+                Reservation.PassType.REGULAR_1_HOUR,
+                self.visit_date.year,
+                self.visit_date.month,
+            )
+
+        self.assertTrue(days[self.visit_date.isoformat()])
+
     def test_sunday_availability_is_closed(self):
         sunday = timezone.localdate() + timedelta(days=(6 - timezone.localdate().weekday()) % 7 or 7)
         self.client.force_login(self.customer)
@@ -477,6 +533,28 @@ class BookingRuleTests(TestCase):
         with self.assertRaises(ValidationError):
             overlap.full_clean()
 
+    def test_database_rejects_an_overlapping_seat_reservation(self):
+        Reservation.objects.create(
+            customer=self.customer,
+            visit_date=self.visit_date,
+            pass_type=Reservation.PassType.REGULAR_3_HOUR,
+            start_time=time(9, 0),
+            end_time=time(12, 0),
+            seat=self.seat,
+            status=Reservation.Status.CONFIRMED,
+        )
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Reservation.objects.create(
+                    customer=self.other,
+                    visit_date=self.visit_date,
+                    pass_type=Reservation.PassType.REGULAR_1_HOUR,
+                    start_time=time(11, 0),
+                    end_time=time(12, 0),
+                    seat=self.seat,
+                    status=Reservation.Status.PENDING,
+                )
+
     def test_confirmation_modal_can_be_dismissed(self):
         booking = Reservation.objects.create(
             customer=self.customer,
@@ -488,7 +566,7 @@ class BookingRuleTests(TestCase):
         )
         self.client.force_login(self.customer)
         response = self.client.get(reverse("reservations:confirmation", args=[booking.pk]))
-        self.assertContains(response, "site.js?v=confirmation-close-20261206")
+        self.assertContains(response, "site.js?v=current-navigation-20261206")
         self.assertContains(response, "data-confirmation-close", count=2)
         self.assertContains(response, "View full ticket")
         self.assertContains(response, f'href="{reverse("reservations:list")}">Check reservation status</a>')

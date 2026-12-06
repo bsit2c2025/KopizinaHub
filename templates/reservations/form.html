@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ page_title }} · Kopizina{% endblock %}
-{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/booking.css' %}?v=seat-map-20261207-r4"><script defer src="{% static 'js/booking.js' %}?v=seat-map-20261207-r4"></script>{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/booking.css' %}?v=seat-map-20261207-r5"><script defer src="{% static 'js/booking.js' %}?v=seat-map-20261207-r5"></script>{% endblock %}
 {% block content %}
 <div class="container section">
   {% include "reservations/_booking_form.html" with form=form page_title="Reserve Your Coworking Desk" booking_role="customer" %}

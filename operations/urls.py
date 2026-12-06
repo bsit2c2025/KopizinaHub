@@ -11,6 +11,7 @@ urlpatterns = [
     path("reservations/<int:pk>/edit/", views.reservation_edit, name="reservation_edit"),
     path("reservations/<int:pk>/delete/", views.reservation_delete, name="reservation_delete"),
     path("reservations/availability/", views.staff_reservation_availability, name="reservation_availability"),
+    path("reservations/time-slots/", views.staff_reservation_time_slots, name="reservation_time_slots"),
     path("reservations/hold/", views.staff_reservation_hold, name="reservation_hold"),
     path("reservations/hold/release/", views.staff_reservation_release_hold, name="reservation_release_hold"),
     path("reservations/customer-context/", views.booking_customer_context, name="booking_customer_context"),

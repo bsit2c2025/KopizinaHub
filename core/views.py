@@ -18,5 +18,13 @@ def home(request):
     )
 
 
+def terms(request):
+    return render(request, "core/terms.html")
+
+
+def privacy(request):
+    return render(request, "core/privacy.html")
+
+
 def not_found(request, exception):
     return render(request, "404.html", status=404)

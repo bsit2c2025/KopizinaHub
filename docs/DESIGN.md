@@ -197,9 +197,9 @@ All color tokens must be mapped to CSS custom properties under `:root` (Light Mo
 
 ### Light Mode (Default — Morning Brew & Daylight Studio)
 
-* **`--color-primary` (`#3D5A45` — Forest Sage):** Reserved for primary interactive actions ("Reserve a Seat", "Confirm Booking", "Export Sales CSV"), active navigation states, and available desk slots.
+* **`--color-primary` (`#3D5A45` — Forest Sage):** Reserved for primary interactive actions ("Reserve a Seat", "Confirm Booking", "Export Sales CSV") and available desk slots.
 
-* **`--color-secondary` (`#F2C94C` — Lamp-Glow Ochre):** Used for promotional callouts ("7 Days in 1 Month"), active focus rings, voucher highlights, and celebratory badges. Never use as body text on white surfaces.
+* **`--color-secondary` (`#F2C94C` — Lamp-Glow Ochre):** Used for promotional callouts ("7 Days in 1 Month"), current navigation states, active focus rings, voucher highlights, and celebratory badges. Never use as body text on white surfaces.
 
 * **`--color-accent-sage` (`#7D9B7E` — Muted Advisory Sage):** Used for schedule status banners, subtle card headers, and secondary data series in admin charts.
 
@@ -260,6 +260,7 @@ Use native CSS Grid and Flexbox without external grid libraries.
 - Pair the desktop map with a clear address and directions card; below 760px, stack the full-width map before the address card for touch use.
 - Use the prototype's numbered booking steps and perforated access-ticket summary. Keep the customer summary sticky beside the form on desktop and place it after the steps on mobile. Staff entry forms retain the same typography, surfaces, and input patterns while exposing only role-authorized fields.
 - Customer bookings use the supplied rate catalog, then an availability-aware calendar, rate-specific time slots, a visible seat floor plan, and a five-minute seat hold. Date, duration, guest count, seat capacity, and current holds must validate in the browser and again on the server.
+- Group available start times under Morning (before noon), Afternoon (noon to 5 PM), and Evening (5 PM onward), omitting empty groups. Each slot shows open-seat count; keep a selected-time summary visible with the rate-calculated start and end times. Use the same grouped choices for regular staff reservation entry without exposing manager-only seat assignment or hold controls.
 - Show seats with a text label and color: available, selected/held by this customer, held by another customer, reserved, or unavailable. Do not rely on color alone. Barkada bookings use group tables that fit the guest count; other single-visit rates are one guest.
 - Make the booking summary transparent before the customer confirms: rate, date/time, requested seat, guest count, Literati discount where active, and total due at the café. Do not add unspecified taxes or fees. Flexible All-Day remains explicitly labeled as not guaranteeing a seat.
 - Use a native `<dialog>` for the pre-submit ticket review and a second saved-ticket confirmation modal after successful booking. The saved ticket shows its reference, pending staff-review state, amount, calendar download, and owner-protected modify/cancel actions.
@@ -325,6 +326,11 @@ All interactive components must be built with native HTML elements (`<button>`, 
 * **Focus-Visible:** `outline: 3px solid var(--color-secondary); outline-offset: 2px;` (never remove focus outlines).
 
 * **Disabled (`[disabled]`):** Opacity `0.55`, `cursor: not-allowed`, `box-shadow: none`, `transform: none`.
+
+### Current navigation
+
+* Mark the current destination in each navigation landmark with `aria-current="page"`. Use the lamp-glow ochre surface, espresso foreground, border, and offset shadow for a clear active state; keep visible keyboard focus.
+* Landing-page section links follow the URL fragment so only the section currently in view is marked current.
 
 ### Form Inputs & Date/Seat Pickers (`.form-control`)
 

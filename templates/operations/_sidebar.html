@@ -1,12 +1,12 @@
 <nav class="staff-sidebar" aria-label="Staff workspace">
   <h2>Floor &amp; café</h2>
-  <a href="{% url 'operations:dashboard' %}">Overview</a>
-  <a href="{% url 'operations:reservations' %}">Reservations</a>
-  <a href="{% url 'operations:customers' %}">Customers</a>
-  <a href="{% url 'operations:attendance' %}">My attendance</a>
-  <a href="{% url 'operations:staff_profile' %}">My staff profile</a>
-  <a href="{% url 'operations:employees' %}">Employees</a>
-  <a href="{% url 'operations:inventory' %}">Inventory</a>
-  <a href="{% url 'operations:reports' %}">Reports</a>
-  {% if user.is_floor_manager or user.is_superuser %}<a href="{% url 'operations:floor' %}">Floor plan</a>{% endif %}
+  <a href="{% url 'operations:dashboard' %}"{% if request.resolver_match.view_name == "operations:dashboard" %} aria-current="page"{% endif %}>Overview</a>
+  <a href="{% url 'operations:reservations' %}"{% if request.resolver_match.view_name == "operations:reservations" or request.resolver_match.view_name == "operations:reservation_create" or request.resolver_match.view_name == "operations:reservation_edit" or request.resolver_match.view_name == "operations:reservation_delete" %} aria-current="page"{% endif %}>Reservations</a>
+  <a href="{% url 'operations:customers' %}"{% if request.resolver_match.view_name == "operations:customers" or request.resolver_match.view_name == "operations:customer_detail" %} aria-current="page"{% endif %}>Customers</a>
+  <a href="{% url 'operations:attendance' %}"{% if request.resolver_match.view_name == "operations:attendance" %} aria-current="page"{% endif %}>My attendance</a>
+  <a href="{% url 'operations:staff_profile' %}"{% if request.resolver_match.view_name == "operations:staff_profile" %} aria-current="page"{% endif %}>My staff profile</a>
+  <a href="{% url 'operations:employees' %}"{% if request.resolver_match.view_name == "operations:employees" %} aria-current="page"{% endif %}>Employees</a>
+  <a href="{% url 'operations:inventory' %}"{% if request.resolver_match.view_name == "operations:inventory" or request.resolver_match.view_name == "operations:inventory_create" or request.resolver_match.view_name == "operations:inventory_edit" or request.resolver_match.view_name == "operations:inventory_delete" or request.resolver_match.view_name == "operations:inventory_adjust" %} aria-current="page"{% endif %}>Inventory</a>
+  <a href="{% url 'operations:reports' %}"{% if request.resolver_match.view_name == "operations:reports" %} aria-current="page"{% endif %}>Reports</a>
+  {% if user.is_floor_manager or user.is_superuser %}<a href="{% url 'operations:floor' %}"{% if request.resolver_match.view_name == "operations:floor" %} aria-current="page"{% endif %}>Floor plan</a>{% endif %}
 </nav>

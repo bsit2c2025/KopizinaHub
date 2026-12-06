@@ -110,6 +110,20 @@
     discountRow.hidden = !discount;
     setTicket("date", prettyDate(dateInput.value));
     setTicket("time", startInput.value ? `${prettyTime(startInput.value)}–${prettyTime(endInput.value)}` : "Choose a time");
+    const selectedTime = $("[data-selected-time]");
+    const selectedSeatCount = $("[data-selected-seat-count]");
+    if (selectedTime) {
+      selectedTime.textContent = startInput.value
+        ? `${prettyTime(startInput.value)}–${prettyTime(endInput.value)}`
+        : "Choose a time";
+    }
+    if (selectedSeatCount) {
+      const selectedSlot = $$(".time-slot").find((item) => item.dataset.start === startInput.value);
+      const count = selectedSlot?.dataset.availableCount;
+      selectedSeatCount.textContent = count && Number(count) > 0
+        ? `${count} seat${Number(count) === 1 ? "" : "s"} available`
+        : "—";
+    }
     setTicket("guest", app.dataset.customerName || "Select a customer");
     if (staffMode) {
       $("[data-booking-guest-name]").textContent = app.dataset.customerName || "Select a customer";
@@ -159,7 +173,8 @@
     const progress = $(".booking-progress");
     const headerHeight = document.querySelector(".site-header")?.getBoundingClientRect().height || 0;
     const top = window.scrollY + progress.getBoundingClientRect().top - headerHeight - 12;
-    window.scrollTo({ top, behavior: "smooth" });
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    window.scrollTo({ top, behavior });
   }
 
   function showStage(index, focus = true) {
@@ -373,32 +388,60 @@
       message.className = "muted";
       message.textContent = dateInput.value ? "No start times available. Choose another date." : "Choose an available date to see times.";
       area.append(message);
+      updateTicket();
       return;
     }
     const flexible = currentRate() === "all_day_flexible";
-    slots.forEach((slot) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "time-slot";
-      button.dataset.start = slot.start;
-      button.dataset.end = slot.end;
-      button.disabled = slot.available_count === 0 && !flexible;
-      button.classList.toggle("is-selected", startInput.value === slot.start);
-      button.innerHTML = `<strong>${prettyTime(slot.start)}</strong><small>${slot.available_count} ${slot.available_count === 1 ? "seat" : "seats"} open</small>`;
-      button.addEventListener("click", async () => {
-        selectionVersion += 1;
-        await releaseHold();
-        startInput.value = slot.start;
-        endInput.value = slot.end;
-        seatInput.value = "";
-        $$(".time-slot.is-selected").forEach((item) => item.classList.remove("is-selected"));
-        button.classList.add("is-selected");
-        updateTicket();
-        saveDraft();
-        await fetchSeats();
+    const groups = [
+      { key: "morning", label: "Morning", beforeHour: 12 },
+      { key: "afternoon", label: "Afternoon", beforeHour: 17 },
+      { key: "evening", label: "Evening", beforeHour: 24 },
+    ];
+    groups.forEach((group, groupIndex) => {
+      const previousHour = groupIndex === 0 ? 0 : groups[groupIndex - 1].beforeHour;
+      const groupedSlots = slots.filter((slot) => {
+        const hour = Number(slot.start.split(":")[0]);
+        return hour >= previousHour && hour < group.beforeHour;
       });
-      area.append(button);
+      if (!groupedSlots.length) return;
+      const section = document.createElement("section");
+      section.className = "time-period";
+      section.dataset.period = group.key;
+      const startRange = groupedSlots[0];
+      const endRange = groupedSlots[groupedSlots.length - 1];
+      const heading = document.createElement("header");
+      heading.className = "time-period__heading";
+      heading.innerHTML = `<h4>${group.label}</h4><span>${prettyTime(startRange.start)}–${prettyTime(endRange.start)}</span>`;
+      const grid = document.createElement("div");
+      grid.className = "time-slot-grid";
+      groupedSlots.forEach((slot) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "time-slot";
+        button.dataset.start = slot.start;
+        button.dataset.end = slot.end;
+        button.dataset.availableCount = String(slot.available_count);
+        button.disabled = slot.available_count === 0 && !flexible;
+        button.classList.toggle("is-selected", startInput.value === slot.start);
+        button.innerHTML = `<strong>${prettyTime(slot.start)}</strong><small>${slot.available_count} ${slot.available_count === 1 ? "seat" : "seats"} open</small>`;
+        button.addEventListener("click", async () => {
+          selectionVersion += 1;
+          await releaseHold();
+          startInput.value = slot.start;
+          endInput.value = slot.end;
+          seatInput.value = "";
+          $$(".time-slot.is-selected").forEach((item) => item.classList.remove("is-selected"));
+          button.classList.add("is-selected");
+          updateTicket();
+          saveDraft();
+          await fetchSeats();
+        });
+        grid.append(button);
+      });
+      section.append(heading, grid);
+      area.append(section);
     });
+    updateTicket();
   }
 
   async function loadSlots() {
@@ -413,11 +456,12 @@
         const selected = (data.slots || []).find((slot) => slot.start === startInput.value);
         if (selected) {
           endInput.value = selected.end;
-          await fetchSeats();
         } else {
           startInput.value = "";
           endInput.value = "";
         }
+        updateTicket();
+        if (selected) await fetchSeats();
       }
     } catch (error) {
       startTimesView([]);

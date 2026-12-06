@@ -21,7 +21,9 @@ Unauthenticated visitors cannot see customer or staff records. A customer cannot
 ## Required pages and behavior
 
 - `/`: responsive landing page following the supplied prototype and `docs/DESIGN.md`, including the user-provided Google Maps embed for Kopizina Learning Hub.
+- `/terms/` and `/privacy/`: public informational pages for visitors and customers, linked from the shared footer. Do not require policy acceptance at signup or checkout.
 - The landing page includes a Contact us link to the shared footer. The footer retains the Kopizina logo and provides the supplied address, contact channels, and labeled circular Facebook and TikTok links.
+- Mark the current destination in each shared, role-specific, and legal navigation landmark with `aria-current="page"` and a visible active state. Landing-page section navigation follows the URL fragment.
 - Unknown URLs render a branded 404 page in non-debug mode with a correct 404 response and clear links back home and to spaces and passes.
 - Shared customer/staff pages must remain usable from 320px mobile widths upward: keep desktop navigation visible, collapse it behind an accessible menu at 760px and below, let data tables scroll within their own region, and reflow forms, filters, and content grids without page-level horizontal overflow.
 - Shared site header and footer and the application administrator workspace: use the supplied `resources/logo.jpg` brand mark, cropped as transparent light/dark variants so it remains legible with either theme.
@@ -87,6 +89,7 @@ SQLite is the required database. Payment is recorded manually by staff; no onlin
 
 - All required pages render and internal navigation uses working named routes.
 - The landing-page Contact us link reaches footer contact details; the footer logo remains visible and the social links open the supplied Facebook and TikTok pages.
+- Terms and Privacy pages render publicly and are linked from the shared footer; policy copy uses confirmed app behavior and marks unverified privacy practices as pending confirmation.
 - Unknown URLs return HTTP 404 with the branded recovery page when debug mode is disabled.
 - Guest signup creates a customer only, even if a crafted request includes a staff/admin role.
 - Customers cannot reach staff workflows, `/admin/`, or another customer’s records.

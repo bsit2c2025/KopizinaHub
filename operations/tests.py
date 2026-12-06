@@ -28,6 +28,8 @@ class StaffBookingTests(TestCase):
         page = self.client.get(reverse("operations:reservation_create"))
         self.assertContains(page, 'data-booking-stage="customer"')
         self.assertContains(page, 'data-booking-stage="review"')
+        self.assertContains(page, 'data-time-selection-summary')
+        self.assertContains(page, 'data-time-slots')
         hold_response = self.client.post(
             reverse("operations:reservation_hold"),
             data=json.dumps({
@@ -435,7 +437,7 @@ class PageRenderingTests(TestCase):
         for stage in ("rate", "visit", "seat", "review"):
             self.assertContains(response, f'data-booking-stage="{stage}"')
             self.assertContains(response, f'data-stage-jump="{stage}"')
-        self.assertContains(response, "booking.js?v=seat-map-20261207-r4")
+        self.assertContains(response, "booking.js?v=seat-map-20261207-r5")
         self.assertContains(response, 'data-booking-submit-fallback')
         self.assertContains(response, "Back to date and time")
         self.assertContains(response, "Choose a seat by area")
@@ -465,6 +467,42 @@ class PageRenderingTests(TestCase):
             ]
         )
 
+    def test_regular_staff_reservation_form_has_grouped_available_times(self):
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse("operations:reservation_create"))
+        self.assertContains(response, 'data-staff-time-picker')
+        self.assertContains(response, "Available start times")
+        self.assertContains(response, "Your selected time")
+        self.assertContains(response, 'data-availability-url="/staff/reservations/time-slots/"')
+        self.assertContains(response, "booking.css?v=grouped-times-1")
+        self.assertContains(response, "staff-booking-times.js?v=grouped-times-1")
+
+    def test_regular_staff_can_load_rate_based_start_times_and_end_time(self):
+        visit_date = timezone.localdate() + timedelta(days=2)
+        while visit_date.weekday() == 6:
+            visit_date += timedelta(days=1)
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse("operations:reservation_time_slots"), {
+            "customer_id": self.customer.pk,
+            "pass_type": Reservation.PassType.REGULAR_3_HOUR,
+            "party_size": 1,
+            "date": visit_date.isoformat(),
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+        selected = next(slot for slot in response.json()["slots"] if slot["start"] == "09:30")
+        self.assertEqual(selected["end"], "12:30")
+
+    def test_regular_staff_time_slot_endpoint_does_not_expose_seat_details(self):
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse("operations:reservation_time_slots"), {
+            "customer_id": self.customer.pk,
+            "pass_type": Reservation.PassType.REGULAR_1_HOUR,
+            "date": (timezone.localdate() + timedelta(days=2)).isoformat(),
+            "start_time": "09:00",
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertNotIn("seats", response.json())
+
     def test_floor_manager_and_admin_pages_render(self):
         self.client.force_login(self.manager)
         floor_page = self.client.get(reverse("operations:floor"))
@@ -478,6 +516,67 @@ class PageRenderingTests(TestCase):
         self.assertContains(admin_floor_page, ">Floor plan</a>")
         response = self.client.get("/admin/")
         self.assertEqual(response.status_code, 200)
+
+    def assert_current_nav_link(self, response, href):
+        self.assertContains(response, f'href="{href}" aria-current="page"')
+
+    def test_customer_navigation_highlights_current_route_groups(self):
+        self.client.force_login(self.customer)
+        routes = [
+            ("reservations:create", None, "/reservations/new/"),
+            ("reservations:list", None, "/reservations/"),
+            ("profile", None, "/profile/"),
+            ("profile_edit", None, "/profile/"),
+        ]
+        for route, args, href in routes:
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route, args=args))
+                self.assertEqual(response.status_code, 200, response.content[:500])
+                self.assert_current_nav_link(response, href)
+
+    def test_staff_navigation_highlights_each_sidebar_section(self):
+        self.client.force_login(self.staff)
+        routes = [
+            ("operations:dashboard", None, "/staff/"),
+            ("operations:reservations", None, "/staff/reservations/"),
+            ("operations:reservation_create", None, "/staff/reservations/"),
+            ("operations:reservation_edit", [self.booking.pk], "/staff/reservations/"),
+            ("operations:customers", None, "/staff/customers/"),
+            ("operations:customer_detail", [self.customer.pk], "/staff/customers/"),
+            ("operations:employees", None, "/staff/employees/"),
+            ("operations:staff_profile", None, "/staff/profile/"),
+            ("operations:attendance", None, "/staff/attendance/"),
+            ("operations:inventory", None, "/staff/inventory/"),
+            ("operations:inventory_create", None, "/staff/inventory/"),
+            ("operations:inventory_edit", [self.item.pk], "/staff/inventory/"),
+            ("operations:inventory_adjust", [self.item.pk], "/staff/inventory/"),
+            ("operations:reports", None, "/staff/reports/"),
+        ]
+        for route, args, href in routes:
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route, args=args))
+                self.assertEqual(response.status_code, 200, response.content[:500])
+                self.assert_current_nav_link(response, href)
+
+    def test_floor_manager_and_admin_navigation_highlight_current_sections(self):
+        self.client.force_login(self.manager)
+        floor_response = self.client.get(reverse("operations:floor"))
+        self.assert_current_nav_link(floor_response, "/staff/floor/")
+
+        self.client.force_login(self.superuser)
+        admin_routes = [
+            ("administration:dashboard", "/admin/"),
+            ("administration:customers", "/admin/customers/"),
+            ("administration:employees", "/admin/employees/"),
+            ("administration:seats", "/admin/seats/"),
+            ("administration:reports", "/admin/reports/"),
+            ("administration:transactions", "/admin/transactions/"),
+        ]
+        for route, href in admin_routes:
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route))
+                self.assertEqual(response.status_code, 200, response.content[:500])
+                self.assert_current_nav_link(response, href)
 
 
 class StaffWorkflowTests(TestCase):
@@ -515,6 +614,27 @@ class StaffWorkflowTests(TestCase):
         self.assertEqual(self.item.quantity, Decimal("3.50"))
         movement = InventoryMovement.objects.get(item=self.item)
         self.assertEqual(movement.quantity_delta, Decimal("1.50"))
+        self.assertEqual(movement.recorded_by, self.staff)
+
+    def test_staff_stock_edit_is_saved_with_a_movement_record(self):
+        self.client.force_login(self.staff)
+        response = self.client.post(
+            reverse("operations:inventory_edit", args=[self.item.pk]),
+            {
+                "name": "Tea leaves",
+                "category": InventoryItem.Category.BEVERAGE,
+                "unit": "kg",
+                "quantity": "4.50",
+                "reorder_level": "1.00",
+                "is_active": "on",
+                "stock_reason": "Corrected stock count",
+            },
+        )
+        self.assertRedirects(response, reverse("operations:inventory"))
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, Decimal("4.50"))
+        movement = InventoryMovement.objects.get(item=self.item)
+        self.assertEqual(movement.quantity_delta, Decimal("2.50"))
         self.assertEqual(movement.recorded_by, self.staff)
 
     def test_staff_cannot_reduce_inventory_below_zero(self):

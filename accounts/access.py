@@ -11,6 +11,8 @@ def role_required(*roles, allow_superuser=True):
         @login_required
         @wraps(view_func)
         def wrapped(request, *args, **kwargs):
+            if not request.user.is_active:
+                raise PermissionDenied
             if (allow_superuser and request.user.is_superuser) or request.user.role in roles:
                 return view_func(request, *args, **kwargs)
             raise PermissionDenied

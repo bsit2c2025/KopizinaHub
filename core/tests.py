@@ -7,6 +7,8 @@ class LandingPageFooterTests(TestCase):
         response = self.client.get(reverse("core:home"))
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "components.css?v=dark-hero-panels-20261206")
+        self.assertContains(response, 'data-section-nav="passes" aria-current="page"')
         self.assertContains(response, 'href="#contact">Contact us</a>')
         self.assertContains(response, 'id="contact"')
         self.assertContains(response, 'src="/static/img/kopizina-logo.png"')
@@ -18,6 +20,37 @@ class LandingPageFooterTests(TestCase):
         self.assertContains(response, "https://m.me/kopizina")
         self.assertContains(response, "https://www.facebook.com/kopizina")
         self.assertContains(response, "https://www.tiktok.com/@kopizina")
+
+
+class PublicPolicyPageTests(TestCase):
+    def test_terms_and_privacy_pages_render_and_are_linked_from_the_footer(self):
+        terms_response = self.client.get(reverse("core:terms"))
+        privacy_response = self.client.get(reverse("core:privacy"))
+
+        self.assertEqual(terms_response.status_code, 200)
+        self.assertEqual(privacy_response.status_code, 200)
+        self.assertContains(terms_response, "Terms of Service")
+        self.assertContains(terms_response, "pending legal review")
+        self.assertContains(terms_response, "intended jurisdiction for this service is the Philippines")
+        self.assertContains(privacy_response, "Privacy Policy")
+        self.assertContains(privacy_response, "pending confirmation")
+        self.assertContains(privacy_response, "Google Maps")
+
+        for response in (terms_response, privacy_response):
+            self.assertContains(response, 'href="/terms/"')
+            self.assertContains(response, 'href="/privacy/"')
+
+        self.assertContains(terms_response, 'href="/terms/" aria-current="page"')
+        self.assertContains(privacy_response, 'href="/privacy/" aria-current="page"')
+
+
+class GuestNavigationCurrentStateTests(TestCase):
+    def test_guest_auth_navigation_highlights_current_page(self):
+        login_response = self.client.get(reverse("accounts:login"))
+        signup_response = self.client.get(reverse("accounts:signup"))
+
+        self.assertContains(login_response, 'href="/accounts/login/" aria-current="page"')
+        self.assertContains(signup_response, 'href="/accounts/signup/" aria-current="page"')
 
 
 class NotFoundPageTests(TestCase):

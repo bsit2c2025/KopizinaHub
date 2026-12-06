@@ -42,6 +42,19 @@ docs/                    # Design guide and supplied prototype
 - Add a Social Media section with accessible circular icon links to the Kopizina Facebook and TikTok pages.
 - Link the landing-page Contact us action to the shared footer and keep the footer responsive with the established design tokens.
 
+## Terms and Privacy pages
+
+- Add public `/terms/` and `/privacy/` pages in the `core` app and link them from a Legal group within the existing Social Media footer column, preserving the three-column footer.
+- Keep the pages informational with no signup or checkout acceptance gates.
+- Identify Kopizina Learning Hub as the service name, use the publication date, and state the Philippines as the service jurisdiction without asserting legal compliance or inventing an age rule.
+- Describe only confirmed application data and behavior; clearly mark unverified retention, deletion, third-party handling, and privacy-request practices as pending confirmation.
+
+## Current navigation highlighting
+
+- Mark the active destination with `aria-current="page"` in shared, customer, staff/floor-manager, administrator, and footer legal navigation.
+- Use the established warm-ochre selected state and keep landing-page section links synchronized with the URL fragment.
+- Preserve navigation destinations, access rules, labels, keyboard focus, and mobile menu behavior.
+
 ## Reservation rate and ticketing work
 
 1. **Rate catalog and records:** Add the prices supplied by the user as a single server-side catalog. Persist reservation start/end times and the selected seat; snapshot the amount so later rate changes do not rewrite history. Keep multi-day passes and annual membership as distinct access products.

@@ -37,6 +37,14 @@ class RegistrationAndAccessTests(TestCase):
         response = self.client.get(reverse("operations:dashboard"))
         self.assertEqual(response.status_code, 403)
 
+    def test_deactivated_customer_session_cannot_open_customer_workspace(self):
+        customer = User.objects.create_user(email="deactivated@example.com", password="FocusSeat!2026#")
+        self.client.force_login(customer)
+        customer.is_active = False
+        customer.save(update_fields=["is_active"])
+        response = self.client.get(reverse("reservations:list"))
+        self.assertNotEqual(response.status_code, 200)
+
     def test_staff_cannot_open_custom_admin_dashboard(self):
         staff = User.objects.create_user(
             email="staff@example.com", password="FocusSeat!2026#", role=User.Role.STAFF
